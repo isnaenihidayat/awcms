@@ -1,6 +1,6 @@
 🇮🇩 Bahasa Indonesia · 🇬🇧 [English (source)](README.md)
 
-<!-- i18n-source-hash: sha256:c9914996143e1316f09cbdbffd89a4717c47be9ed920d6f939ee791e0a96ddc5 -->
+<!-- i18n-source-hash: sha256:2d471f42a2beb4c40eec205348e4d20982bdd376465c051abb07677b50665951 -->
 
 # `crm_follow_up`
 
@@ -46,15 +46,22 @@ Setiap penulisan membawa `Idempotency-Key`; penulisan tugas membawa `expectedVer
 
 ## Keputusan terbuka (pemilik)
 
-- ADR-0159 **Diterima** (2026-11-11); pertanyaan terbukanya tetap terbuka: O1 (pesan keluar otomatis ke lead), O2 (port sinyal berhenti untuk #1144/#1164 dan consent kanal), O3 (apakah pembalikan mencabut sinyal berhenti), O4 (retensi tugas tertutup dan notifikasi selesai), O5 (mempersempit `tasks.read` ke tugas sendiri).
+- ADR-0159 **Diterima** (2026-11-11); pertanyaan terbukanya tetap terbuka: O1 (pesan keluar otomatis ke lead), O2 (port sinyal berhenti untuk #1144/#1164 dan consent kanal), O3 (apakah pembalikan mencabut sinyal berhenti), O4 (retensi tugas tertutup dan notifikasi selesai: DIPUTUSKAN pemilik pada 24 Nov 2026, K19.8, dua belas bulan, dan diimplementasikan di sini, lihat Retensi di bawah), O5 (mempersempit `tasks.read` ke tugas sendiri).
 - Event PEMICU untuk tenant yang modulnya tidak aktif diabaikan dan **tidak diputar ulang** saat diaktifkan (gagal-tertutup: tidak ada lonjakan tugas basi). Event BERHENTI (`converted`, `lost`, `merged`) dicatat selama saklar deployment menyala, bahkan saat Module Management atau saklar tenant mati, sehingga sinyal berhenti tetap menang setelah modul dinyalakan kembali.
 - `tasks.update` tidak dibatasi kepemilikan: pemegangnya dapat menyelesaikan atau membatalkan tugas mana pun di tenant (O5 mencakup penyempitannya bersama `tasks.read`).
 - Notifikasi yang dibatalkan sebagai `recipient_changed` tidak dijadwalkan ulang bila lead kemudian dikembalikan ke orang yang sama (kunci `(task, kind, recipient)` sudah ada); tugasnya tetap ada di daftar kerja orang itu.
 - Pengerasan keamanan dari audit PR #1266: zona waktu disimpan kanonik dan cache formatter dibatasi (`src/lib/time/zoned-formatter.ts` bersama, juga dipakai `booking` dan `hr_workforce`); kalender yang tidak dapat menampung offset ditolak; satu aturan atau tenant yang bermasalah tidak pernah menggagalkan yang lain; notifikasi tanpa template menjadi `suppressed` (`not_queued`) dan tidak memakai kuota; batas per jam dihitung di bawah lock per penerima; sinyal berhenti staf butuh lead yang nyata dan dicatat sekali per (lead, jenis); worker hanya boleh mengantrekan tiga kategori `crm.follow_up_*` ke alamat staf aktif tenant itu dan hanya dengan variabel yang ada di allow-list (`sql/371`).
 - Notifikasi yang sudah diserahkan ke outbox e-mail sebelum sinyal berhenti dilaporkan oleh sinyal berhenti (`alreadyEnqueuedNotifications`) dan tidak ditarik kembali.
 
+## Retensi (Issue #1485, ADR-0159 O4, K19.8)
+
+- Tugas tertutup, riwayat aksinya, dan notifikasinya yang sudah selesai dihapus **dua belas bulan** setelah tugas ditutup (365 hari: bawaan, minimum deskriptor, dan lantai database). Tiga deskriptor `data_lifecycle` ber-mode delegasi (`crm_follow_up.tasks`, `.task_actions`, `.notifications`) menggantikan entri `BOUNDED_BY_DESIGN`; `bun run crm-follow-up:retention:purge` (harian, `awcms_worker`, setiap tenant, digerbangi legal hold, batch terbatas, diaudit hanya dengan hitungan) adalah adopternya.
+- Satuannya satu tugas TERTUTUP utuh: aksi, lalu notifikasi, lalu tugas, dalam satu transaksi. Tugas terbuka atau tereskalasi, tugas dengan notifikasi pending atau yang baru selesai, sinyal berhenti, aturan, dan revisi tidak pernah dihapus (sinyal berhenti harus tetap menang).
+- `sql/466` menambah lantai per-baris yang tidak bergantung pada aplikasi: `terminal_at`, dicap oleh trigger dari jam database (tidak ada role yang dapat memundurkannya), trigger BEFORE DELETE yang tidak bergantung role pada tiap tabel, dan policy RESTRICTIVE `FOR DELETE TO awcms_worker` pada tiap tabel; `security:readiness` memin policy dan trigger pada ekspresi persisnya dan mengujinya pada baris yang dimundurkan dalam transaksi yang di-rollback. `awcms_app` tetap tanpa DELETE.
+- Sisa: keunikan `(rule, source event)` hidup pada baris tugas, jadi pengiriman ulang event lead YANG SAMA yang lebih tua dari jendela dapat membuat tugas lagi; lead yang sudah berhenti tetap tidak mendapat apa pun.
+
 ## Tindak lanjut tercatat
 
 - Pemilih staf untuk penerima tugas tetap dan penerima eskalasi di editor: formulir menerima id orangnya (server menolak id yang bukan pengguna aktif tenant, `422 USER_NOT_FOUND`) karena belum ada pemilih orang yang dapat dipakai ulang. Filter pipeline juga masih berupa id sampai `crm_leads` menyediakan pemilih pipeline.
-- Penyapuan retensi yang sadar status (ADR-0159 O4); sampai saat itu ketujuh tabel tercatat di `BOUNDED_BY_DESIGN`.
+- Baris yang ditutup atau diselesaikan SEBELUM `sql/466` memiliki `terminal_at` NULL dan tidak pernah dihapus oleh lantai (gagal-tertutup). Modul dikirim tidak aktif dan jendelanya setahun, jadi belum ada yang jatuh tempo; backfill baris semacam itu, bila suatu deployment memerlukannya, adalah migrasi yang disetujui pemilik, bukan diam-diam.
 - Sinyal berhenti karena balasan dan penarikan consent dari batas inbound (#1144/#1164) dan modul consent kanal, lewat port (O2); saat ini staf mencatatnya lewat API.

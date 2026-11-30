@@ -44,15 +44,22 @@ Every write carries an `Idempotency-Key`; task writes carry `expectedVersion` (a
 
 ## Open decisions (owner)
 
-- ADR-0159 is **Accepted** (2026-11-11); its open questions stay open: O1 (automated outbound to the lead), O2 (the stop-signal port for #1144/#1164 and channel consent), O3 (does a reversal lift a stop), O4 (retention of closed tasks and settled notices), O5 (narrow `tasks.read` to own tasks).
+- ADR-0159 is **Accepted** (2026-11-11); its open questions stay open: O1 (automated outbound to the lead), O2 (the stop-signal port for #1144/#1164 and channel consent), O3 (does a reversal lift a stop), O4 (retention of closed tasks and settled notices: DECIDED by the owner on 24 Nov 2026, K19.8, twelve months, and implemented here, see Retention below), O5 (narrow `tasks.read` to own tasks).
 - TRIGGER events for a tenant where the module is not active are ignored and **not replayed** when it is switched on (fail closed: no burst of stale tasks). STOP events (`converted`, `lost`, `merged`) are recorded whenever the deployment switch is on, even while Module Management or the tenant switch is off, so a stop still wins after the module is switched back on.
 - `tasks.update` has no ownership bound: any holder may complete or cancel any task of the tenant (O5 covers narrowing it with `tasks.read`).
 - A notice cancelled as `recipient_changed` is not re-scheduled if the lead is later handed back to the same person (the `(task, kind, recipient)` key already exists); the task stays in that person's worklist.
 - Security hardening from the PR #1266 audit: time zones are stored canonical and the formatter cache is bounded (shared `src/lib/time/zoned-formatter.ts`, also used by `booking` and `hr_workforce`); a calendar that cannot hold the offsets is refused; one bad rule or tenant never fails the others; a notice with no template is `suppressed` (`not_queued`) and uses no quota; the hourly cap is counted under a per-recipient lock; a staff stop needs a real lead and is recorded once per (lead, kind); the worker may queue the three `crm.follow_up_*` categories only to an active staff address of the tenant and only with allow-listed variables (`sql/371`).
 - A notice already handed to the e-mail outbox before a stop is reported by the stop (`alreadyEnqueuedNotifications`) and not recalled.
 
+## Retention (Issue #1485, ADR-0159 O4, K19.8)
+
+- Closed tasks, their action history and their settled notifications are deleted **twelve months** after the task closed (365 days: the default, the descriptors' minimum and the database floor). Three delegated `data_lifecycle` descriptors (`crm_follow_up.tasks`, `.task_actions`, `.notifications`) replace the `BOUNDED_BY_DESIGN` entries; `bun run crm-follow-up:retention:purge` (daily, `awcms_worker`, every tenant, legal-hold gated, bounded batches, audited with counts only) is the adopter.
+- The unit is a whole CLOSED task: actions, then notifications, then the task, in one transaction. An open or escalated task, a task with a pending or recently settled notification, stop signals, rules and revisions are never removed (a stop must keep winning).
+- `sql/466` adds a per-row floor that does not depend on the application: `terminal_at`, stamped by triggers from the database clock (no role can move it back), a role-independent BEFORE DELETE trigger per table, and a RESTRICTIVE `FOR DELETE TO awcms_worker` policy per table; `security:readiness` pins the policies and triggers to their exact expressions and probes them on back-dated rows in a rolled-back transaction. `awcms_app` still has no DELETE.
+- Residual: the `(rule, source event)` uniqueness lives on the task row, so a redelivery of the SAME lead event older than the window could create a task again; a stopped lead still gets none.
+
 ## Recorded follow-ups
 
 - A staff picker for the editor's fixed assignee and escalation recipient: the form takes the person's id (the server refuses an id that is not an active user of the tenant, `422 USER_NOT_FOUND`), because no reusable person picker exists yet. A pipeline filter is likewise an id until `crm_leads` offers a pipeline picker.
-- The status-aware retention sweep (ADR-0159 O4); until then the seven tables are listed in `BOUNDED_BY_DESIGN`.
+- Rows closed or settled BEFORE `sql/466` have a NULL `terminal_at` and are never deleted by the floor (fail closed). The module ships inert and the window is a year, so none is due; a backfill of such rows, if a deployment ever needs one, is an owner-approved migration, not a silent one.
 - Reply and consent-withdrawal stops from the inbound boundary (#1144/#1164) and the channel consent modules, through a port (O2); today staff record them through the API.
