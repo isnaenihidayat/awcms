@@ -429,6 +429,7 @@ describe("the contract version records the addition", () => {
     // likewise nothing here.
     // 4.12.0 (Issue #1462) adds `ModuleNavigationEntry.label`; likewise nothing here.
     // 4.13.0 (Issue #1463) adds `ModuleDescriptor.screensPending`; likewise nothing here.
-    expect(MODULE_CONTRACT_VERSION).toBe("4.13.0");
+    // 4.14.0 (Issue #1465) adds `ModuleDescriptor.registerAfter`; likewise nothing here.
+    expect(MODULE_CONTRACT_VERSION).toBe("4.14.0");
   });
 });
