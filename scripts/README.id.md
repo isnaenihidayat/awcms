@@ -1,6 +1,6 @@
 🇮🇩 Bahasa Indonesia · 🇬🇧 [English (source)](README.md)
 
-<!-- i18n-source-hash: sha256:b88b2a5b32417793ab9e67c9bdc3a96d77ba97f5e121beb709d040af62d55e2e -->
+<!-- i18n-source-hash: sha256:6f281ff9d1a3985cdadc2410a22cd10ed939a1ffd8bd9fcf775bbd445d6f16ce -->
 
 # Scripts AWCMS
 
@@ -27,7 +27,7 @@ lalu membangun duplikatnya.
 
 <!-- Dihasilkan `bun run scripts:inventory:generate`. JANGAN diedit tangan. -->
 
-174 target menjalankan berkas di `scripts/`; 72 di antaranya
+175 target menjalankan berkas di `scripts/`; 73 di antaranya
 ada di rantai `bun run check` (kolom **Gate**), sisanya dijalankan manual,
 terjadwal, atau oleh workflow CI tertentu.
 
@@ -91,6 +91,7 @@ terjadwal, atau oleh workflow CI tertentu.
 | `data-lifecycle:worker-grants:check`      | `data-lifecycle-worker-grants-check.ts`        | ✅   |
 | `database:capacity:check`                 | `database-capacity-check.ts`                   | —    |
 | `database:pgbouncer:verify`               | `database-pgbouncer-verify.ts`                 | —    |
+| `db:expected-privileges:check`            | `expected-privileges-check.ts`                 | ✅   |
 | `db:fk-index:check`                       | `db-fk-index-check.ts`                         | ✅   |
 | `db:function-search-path:check`           | `db-function-search-path-check.ts`             | ✅   |
 | `db:jsonb-binding:check`                  | `jsonb-binding-check.ts`                       | ✅   |
