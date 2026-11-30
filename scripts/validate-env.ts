@@ -21,6 +21,7 @@ import {
 } from "../src/modules/channel-accounts/domain/channel-accounts-config";
 import {
   MAILKETING_V2_UNVERIFIED_WARNING,
+  mailketingV1DeprecationNotice,
   isMailketingTokenHeaderSafe,
   isMailketingV2Verified,
   resolveMailketingV2BaseUrl
@@ -320,6 +321,11 @@ const RULES: readonly Rule[] = [
   { name: "EMAIL_SEND_MAX_RETRIES", required: false, type: "int", min: 0 },
   // Issue #1159 (ADR-0151 §1). Unset = v1; anything else but v1/v2 is an error.
   { name: "EMAIL_MAILKETING_V2_VERIFIED", required: false, type: "bool" },
+  {
+    name: "EMAIL_MAILKETING_V1_DEPRECATION_NOTICE",
+    required: false,
+    type: "bool"
+  },
   {
     name: "EMAIL_MAILKETING_API_VERSION",
     required: false,
@@ -1236,6 +1242,12 @@ export function collectEnvWarnings(env: EnvBag): string[] {
     !isMailketingV2Verified(env as NodeJS.ProcessEnv)
   ) {
     warnings.push(MAILKETING_V2_UNVERIFIED_WARNING);
+  }
+
+  const v1Notice = mailketingV1DeprecationNotice(env as NodeJS.ProcessEnv);
+
+  if (v1Notice !== null) {
+    warnings.push(v1Notice);
   }
 
   return warnings;
