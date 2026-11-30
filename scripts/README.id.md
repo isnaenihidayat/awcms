@@ -1,6 +1,6 @@
 🇮🇩 Bahasa Indonesia · 🇬🇧 [English (source)](README.md)
 
-<!-- i18n-source-hash: sha256:ddd86743d4062a4374109ac4c0f3cc0c113e55911b14823d1d4ccbd749de9fd3 -->
+<!-- i18n-source-hash: sha256:86cb84b530f5a0846d1bdb598e92544816407b1ac683d2dfef9b810c6cf692c5 -->
 
 # Scripts AWCMS
 
@@ -27,7 +27,7 @@ lalu membangun duplikatnya.
 
 <!-- Dihasilkan `bun run scripts:inventory:generate`. JANGAN diedit tangan. -->
 
-171 target menjalankan berkas di `scripts/`; 70 di antaranya
+172 target menjalankan berkas di `scripts/`; 71 di antaranya
 ada di rantai `bun run check` (kolom **Gate**), sisanya dijalankan manual,
 terjadwal, atau oleh workflow CI tertentu.
 
@@ -177,6 +177,7 @@ terjadwal, atau oleh workflow CI tertentu.
 | `reporting:exports:dispatch`              | `reporting-exports-dispatch.ts`                | —    |
 | `reporting:projections:refresh`           | `reporting-projections-refresh.ts`             | —    |
 | `reporting:projections:registry:check`    | `reporting-projection-registry-check.ts`       | ✅   |
+| `runtime:singletons:check`                | `runtime-singletons-check.ts`                  | ✅   |
 | `scripts:inventory:check`                 | `scripts-inventory.ts`                         | ✅   |
 | `scripts:inventory:generate`              | `scripts-inventory.ts`                         | —    |
 | `security:readiness`                      | `security-readiness.ts`                        | —    |
