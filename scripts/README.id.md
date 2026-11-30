@@ -1,6 +1,6 @@
 🇮🇩 Bahasa Indonesia · 🇬🇧 [English (source)](README.md)
 
-<!-- i18n-source-hash: sha256:ddd86743d4062a4374109ac4c0f3cc0c113e55911b14823d1d4ccbd749de9fd3 -->
+<!-- i18n-source-hash: sha256:d00bf824c44cc10fafe09772067a410257e39e09b85e0a2ecb44ef37573a86de -->
 
 # Scripts AWCMS
 
@@ -27,7 +27,7 @@ lalu membangun duplikatnya.
 
 <!-- Dihasilkan `bun run scripts:inventory:generate`. JANGAN diedit tangan. -->
 
-171 target menjalankan berkas di `scripts/`; 70 di antaranya
+173 target menjalankan berkas di `scripts/`; 71 di antaranya
 ada di rantai `bun run check` (kolom **Gate**), sisanya dijalankan manual,
 terjadwal, atau oleh workflow CI tertentu.
 
@@ -49,6 +49,8 @@ terjadwal, atau oleh workflow CI tertentu.
 | `api:docs:generate`                       | `api-docs-generate.ts`                         | —    |
 | `api:fixtures:check`                      | `api-contract-fixtures.ts`                     | ✅   |
 | `api:fixtures:generate`                   | `api-contract-fixtures.ts`                     | —    |
+| `api:session-free:check`                  | `api-session-free-generate.ts`                 | ✅   |
+| `api:session-free:generate`               | `api-session-free-generate.ts`                 | —    |
 | `api:spec:check`                          | `api-spec-check.ts`                            | ✅   |
 | `api:tenant-route:check`                  | `tenant-route-factory-check.ts`                | ✅   |
 | `asyncapi:provisional:check`              | `asyncapi-provisional-check.ts`                | ✅   |
