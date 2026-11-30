@@ -8,11 +8,11 @@
 | Aspect                              | Value |
 | ----------------------------------- | ----- |
 | Registered modules                  | 40    |
-| Migrations                          | 299   |
-| `awcms_*` tables                    | 279   |
-| Tables with `FORCE` RLS             | 260   |
-| RLS-free tables (global, by design) | 19    |
-| Test files                          | 938   |
+| Migrations                          | 300   |
+| `awcms_*` tables                    | 281   |
+| Tables with `FORCE` RLS             | 261   |
+| RLS-free tables (global, by design) | 20    |
+| Test files                          | 939   |
 | Route files                         | 699   |
 | ADR                                 | 348   |
 
@@ -364,6 +364,7 @@
 | 297 | `sql/442_awcms_principal_recovery_codes_factor_independent.sql`        |
 | 298 | `sql/443_awcms_session_step_up_method.sql`                             |
 | 299 | `sql/446_awcms_session_handoff_step_up_freshness.sql`                  |
+| 300 | `sql/472_awcms_principal_passkeys.sql`                                 |
 
 ### Tables & Row-Level Security
 
@@ -540,12 +541,14 @@
 | `awcms_omes_worker_results`                    | `sql/159_awcms_omes_control_worker_ingestion.sql`          | yes | yes   |
 | `awcms_partner_managed_tenants`                | `sql/116_awcms_partners.sql`                               | yes | yes   |
 | `awcms_partners`                               | `sql/116_awcms_partners.sql`                               | yes | yes   |
+| `awcms_passkey_challenges`                     | `sql/472_awcms_principal_passkeys.sql`                     | yes | yes   |
 | `awcms_password_reset_tokens`                  | `sql/073_awcms_identity_password_reset_schema.sql`         | yes | yes   |
 | `awcms_permissions`                            | `sql/005_awcms_abac_access_control_schema.sql`             | no  | no    |
 | `awcms_plan_entitlements`                      | `sql/109_awcms_entitlement_schema.sql`                     | no  | no    |
 | `awcms_plans`                                  | `sql/109_awcms_entitlement_schema.sql`                     | no  | no    |
 | `awcms_principal_mfa_factors`                  | `sql/114_awcms_principal_mfa.sql`                          | no  | no    |
 | `awcms_principal_mfa_recovery_codes`           | `sql/114_awcms_principal_mfa.sql`                          | no  | no    |
+| `awcms_principal_passkeys`                     | `sql/472_awcms_principal_passkeys.sql`                     | no  | no    |
 | `awcms_principal_preferences`                  | `sql/128_awcms_principal_preferences.sql`                  | no  | no    |
 | `awcms_principals`                             | `sql/112_awcms_principals.sql`                             | no  | no    |
 | `awcms_procurement_document_events`            | `sql/174_awcms_procurement_schema.sql`                     | yes | yes   |
@@ -655,7 +658,7 @@
 | ------------- | ---------- |
 | `(root)`      | 691        |
 | `e2e`         | 33         |
-| `integration` | 212        |
+| `integration` | 213        |
 | `unit`        | 2          |
 
 ### Routes
