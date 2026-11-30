@@ -1,6 +1,6 @@
 🇮🇩 Bahasa Indonesia · 🇬🇧 [English (source)](README.md)
 
-<!-- i18n-source-hash: sha256:53ff4d9e86b6931c879548a69683e85b02bc1c2280421eb311c0f0ed674ef779 -->
+<!-- i18n-source-hash: sha256:cf18383797e091831d47ad8b20d49909634bee1febcddbbc75e63bf9889aa0e9 -->
 
 # Module Management
 
@@ -97,6 +97,23 @@ jobScoped }` untuk variabel miliknya, tanpa mengedit aturan pusat
   diklasifikasi `JOB_SCOPED`/`WEB_ONLY`/`TOOLING_ONLY`/`GLOBAL_SECRETS`. Daftar
   terlarang global dan kelas job peran-khusus tetap pusat. Sudah dipindah:
   scoping job `push_delivery` (3 secret) dan dua aturan.
+
+  **Penolakan beralasan di deskriptor (Issue #1467, kontrak 4.16.0).** Modul
+  boleh mendeklarasikan `exemptions: { boundedByDesign, noSubjectData,
+grantReaders }` untuk tabel dan berkas miliknya, tanpa mengedit
+  `BOUNDED_BY_DESIGN` (`data-lifecycle:table-coverage:check`), `NO_SUBJECT_DATA`
+  (`subject-data:coverage:check`) dan `GRANT_READERS`
+  (`access:grant-readers:check`). Tiap gerbang membaca daftar pusat ditambah
+  deklarasi, dan mencetak masalah deklarasi itu sendiri. Plafon pusat,
+  `scripts/lib/module-exemptions.ts`: tabel harus ada di `sql/` dan disebut
+  sumber modul itu sendiri (identifier utuh); pembaca grant harus berkas yang ada
+  di direktori modul sendiri; alasan harus sesubstantif batas pusat (120 / 60 /
+  60 karakter); satu entri muncul sekali dan tidak mengulang entri atau baris
+  ledger pusat; dan `identity_access`, pemilik model grant, tidak boleh
+  mendeklarasikan pembaca grant. Daftar tabel grant, tabel pensiun, dan
+  kelonggaran `tableName` deskriptor tetap pusat. Sudah dipindah: `crm_leads` (5
+  bounded, 2 tanpa-subjek); daftar gabungan identik dengan sebelumnya. Tanpa
+  deklarasi, hanya daftar pusat yang berlaku.
 
   Diport dari `domain/sidebar-menu.ts` milik awcms-micro **dikurangi lapisan
   override per tenant** — tabel `sidebar_menu_types`/`sidebar_menu_items` dan

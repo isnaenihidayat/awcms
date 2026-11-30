@@ -56,6 +56,8 @@
 
 import { listModules } from "../src/modules";
 import { loadMigrations } from "./lib/migrations";
+import { fileExists, moduleMentionsTable } from "./lib/module-exemption-facts";
+import { validateModuleExemptions } from "./lib/module-exemptions";
 import { deriveTableRlsStates } from "./lib/table-rls-states";
 
 /**
@@ -65,16 +67,6 @@ import { deriveTableRlsStates } from "./lib/table-rls-states";
  * the failure this gate exists to make loud.
  */
 export const NO_SUBJECT_DATA: readonly { table: string; reason: string }[] = [
-  {
-    table: "awcms_crm_pipeline_stages",
-    reason:
-      "ADR-0153 / Issue #1166. A stage of a pipeline revision: a tenant-chosen key, name, position and closed category. It describes a step of a process; there is no actor stamp on the row (the revision carries `published_by`) and nothing about a person."
-  },
-  {
-    table: "awcms_crm_pipeline_transitions",
-    reason:
-      "ADR-0153 / Issue #1166. An allowed edge between two stages of a revision with its closed guard codes. It describes a process rule; there is no actor stamp on the row and nothing about a person."
-  },
   {
     table: "awcms_channel_account_health",
     reason:
@@ -385,6 +377,35 @@ export function collectTables(): string[] {
   return deriveTableRlsStates(loadMigrations()).map((state) => state.table);
 }
 
+/**
+ * Descriptor-declared `exemptions.noSubjectData` (Issue #1467), validated under
+ * the central ceiling and appended to the central list.
+ */
+export function collectNoSubjectData(tables: readonly string[]): {
+  entries: { table: string; reason: string }[];
+  problems: SubjectCoverageProblem[];
+} {
+  const { valid, problems } = validateModuleExemptions(
+    listModules(),
+    {
+      tables: new Set(tables),
+      centralNoSubject: new Set(NO_SUBJECT_DATA.map((entry) => entry.table)),
+      centralSubjectLedger: new Set(TABLES_PREDATING_THE_SUBJECT_RULE),
+      moduleMentionsTable,
+      fileExists
+    },
+    "noSubjectData"
+  );
+
+  return {
+    entries: [...NO_SUBJECT_DATA, ...valid.noSubjectData],
+    problems: problems.map((problem) => ({
+      table: problem.module,
+      message: problem.message
+    }))
+  };
+}
+
 export function collectSubjectDescribedTables(): string[] {
   return listModules().flatMap((module) =>
     (module.subjectData ?? []).map((descriptor) => descriptor.tableName)
@@ -394,17 +415,20 @@ export function collectSubjectDescribedTables(): string[] {
 function main(): void {
   const tables = collectTables();
   const described = collectSubjectDescribedTables();
+  const refused = collectNoSubjectData(tables);
   const problems = findSubjectCoverageProblems({
     tables,
     described,
-    noSubjectData: NO_SUBJECT_DATA,
+    noSubjectData: refused.entries,
     ledger: TABLES_PREDATING_THE_SUBJECT_RULE
   });
+
+  problems.push(...refused.problems);
 
   if (problems.length === 0) {
     console.log(
       `subject-data:coverage:check OK — ${tables.length} tabel: ` +
-        `${described.length} berdeskriptor, ${NO_SUBJECT_DATA.length} ditolak ` +
+        `${described.length} berdeskriptor, ${refused.entries.length} ditolak ` +
         `beralasan, ${TABLES_PREDATING_THE_SUBJECT_RULE.length} masih berutang.`
     );
     return;
