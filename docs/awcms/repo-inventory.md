@@ -8,9 +8,9 @@
 | Aspect                              | Value |
 | ----------------------------------- | ----- |
 | Registered modules                  | 40    |
-| Migrations                          | 299   |
-| `awcms_*` tables                    | 279   |
-| Tables with `FORCE` RLS             | 260   |
+| Migrations                          | 300   |
+| `awcms_*` tables                    | 280   |
+| Tables with `FORCE` RLS             | 261   |
 | RLS-free tables (global, by design) | 19    |
 | Test files                          | 938   |
 | Route files                         | 699   |
@@ -364,6 +364,7 @@
 | 297 | `sql/442_awcms_principal_recovery_codes_factor_independent.sql`        |
 | 298 | `sql/443_awcms_session_step_up_method.sql`                             |
 | 299 | `sql/446_awcms_session_handoff_step_up_freshness.sql`                  |
+| 300 | `sql/474_awcms_inbox_sla_daily_summaries.sql`                          |
 
 ### Tables & Row-Level Security
 
@@ -498,6 +499,7 @@
 | `awcms_inbox_conversation_tags`                | `sql/382_awcms_omnichannel_inbox_schema.sql`               | yes | yes   |
 | `awcms_inbox_conversations`                    | `sql/382_awcms_omnichannel_inbox_schema.sql`               | yes | yes   |
 | `awcms_inbox_sla_policies`                     | `sql/382_awcms_omnichannel_inbox_schema.sql`               | yes | yes   |
+| `awcms_inbox_sla_summaries`                    | `sql/474_awcms_inbox_sla_daily_summaries.sql`              | yes | yes   |
 | `awcms_inbox_tags`                             | `sql/382_awcms_omnichannel_inbox_schema.sql`               | yes | yes   |
 | `awcms_inventory_balances`                     | `sql/169_awcms_inventory_schema.sql`                       | yes | yes   |
 | `awcms_inventory_locations`                    | `sql/169_awcms_inventory_schema.sql`                       | yes | yes   |

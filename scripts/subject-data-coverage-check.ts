@@ -66,6 +66,11 @@ import { deriveTableRlsStates } from "./lib/table-rls-states";
  */
 export const NO_SUBJECT_DATA: readonly { table: string; reason: string }[] = [
   {
+    table: "awcms_inbox_sla_summaries",
+    reason:
+      "ADR-0160 K19.12 / Issue #1164. One row per tenant per UTC day with three counts (unassigned breached, recipients, queued): the idempotency key of the daily SLA summary. No actor stamp, no recipient id and no conversation reference; who was told is answered by the e-mail outbox and the audit event."
+  },
+  {
     table: "awcms_crm_pipeline_stages",
     reason:
       "ADR-0153 / Issue #1166. A stage of a pipeline revision: a tenant-chosen key, name, position and closed category. It describes a step of a process; there is no actor stamp on the row (the revision carries `published_by`) and nothing about a person."
