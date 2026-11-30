@@ -1,6 +1,6 @@
 🇮🇩 Bahasa Indonesia · 🇬🇧 [English (source)](load-testing.md)
 
-<!-- i18n-source-hash: sha256:6748b085a9debb62ec2930074a1ee9d842c043804c5f4d800bc38cd0b8032aeb -->
+<!-- i18n-source-hash: sha256:4adf5fa0d04fd52cac9b97841b62b0448d51d5bbd277355f7123a3eeb83f3861 -->
 
 # Uji beban terdistribusi (Issue #1283, ADR-0161)
 
@@ -176,6 +176,23 @@ dari k6.
 
 Catat, untuk tiap nilai, apakah ia bertahan atau perlu direvisi, beserta
 tanggal, perangkat keras host app dan generator, dan run id.
+
+### Membandingkan dua run
+
+`loadtest:merge` menulis `merged.json` (hasil terstruktur: rps rata-rata, latensi
+p50/p90/p95/p99 generator terburuk, laju 5xx, rasio dropped, flag accepted).
+Untuk membandingkan dua run, misalnya sebelum dan sesudah perubahan:
+
+```bash
+bun run loadtest:compare -- --before lt-before1 --after lt-after1
+```
+
+Perintah ini mencetak selisih tiap metrik beserta vonis (`better`, `worse`, atau
+`same` dalam pita noise 5%). Run dilaporkan **tidak langsung sebanding** (kode
+keluar 1, tabel tetap dicetak) bila skenario, profil, target laju, atau jumlah
+generator berbeda, atau bila salah satu run tidak diterima: run yang ditolak
+bukan baseline. Persentil membandingkan generator terburuk (batas konservatif).
+Bandingkan hanya run dari environment dan perangkat keras yang sama.
 
 ## Batas environment sementara
 
