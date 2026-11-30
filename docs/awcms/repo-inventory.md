@@ -8,11 +8,11 @@
 | Aspect                              | Value |
 | ----------------------------------- | ----- |
 | Registered modules                  | 40    |
-| Migrations                          | 292   |
-| `awcms_*` tables                    | 278   |
+| Migrations                          | 293   |
+| `awcms_*` tables                    | 279   |
 | Tables with `FORCE` RLS             | 259   |
-| RLS-free tables (global, by design) | 19    |
-| Test files                          | 919   |
+| RLS-free tables (global, by design) | 20    |
+| Test files                          | 920   |
 | Route files                         | 698   |
 | ADR                                 | 342   |
 
@@ -357,6 +357,7 @@
 | 290 | `sql/416_awcms_channel_accounts_claim_on_verify.sql`                   |
 | 291 | `sql/418_awcms_realtime_wake_hint_notify.sql`                          |
 | 292 | `sql/420_awcms_catalog_boundary_audit_role.sql`                        |
+| 293 | `sql/470_awcms_public_form_challenge_burns.sql`                        |
 
 ### Tables & Row-Level Security
 
@@ -551,6 +552,7 @@
 | `awcms_profile_entity_links`                   | `sql/003_awcms_central_profile_schema.sql`                 | yes | yes   |
 | `awcms_profile_identifiers`                    | `sql/003_awcms_central_profile_schema.sql`                 | yes | yes   |
 | `awcms_profiles`                               | `sql/003_awcms_central_profile_schema.sql`                 | yes | yes   |
+| `awcms_public_form_challenge_burns`            | `sql/470_awcms_public_form_challenge_burns.sql`            | no  | no    |
 | `awcms_push_delivery_attempts`                 | `sql/093_awcms_push_delivery_schema.sql`                   | yes | yes   |
 | `awcms_push_messages`                          | `sql/093_awcms_push_delivery_schema.sql`                   | yes | yes   |
 | `awcms_push_subscriptions`                     | `sql/093_awcms_push_delivery_schema.sql`                   | yes | yes   |
@@ -647,7 +649,7 @@
 | ------------- | ---------- |
 | `(root)`      | 679        |
 | `e2e`         | 33         |
-| `integration` | 205        |
+| `integration` | 206        |
 | `unit`        | 2          |
 
 ### Routes
