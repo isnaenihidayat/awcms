@@ -1,6 +1,6 @@
 {
   "packVersion": 1,
-  "contractSha256": "c5e8c923c50b80ff3e6e0b2fa134a447f7eefa832ae3b1f5a7c4c7d04347f276",
+  "contractSha256": "1e63866c26dc7e79ad1faeb211782e1e272d3b4a2068415aa9e892ab59d4aae3",
   "summary": {
     "operations": 744,
     "fixtures": 1787,
@@ -19543,6 +19543,17 @@
               "service": "example",
               "runtime": "example",
               "moduleCount": 1,
+              "processes": {
+                "reportedBy": 1,
+                "configured": 1,
+                "up": 1,
+                "workers": [
+                  {
+                    "workerId": 1,
+                    "state": "starting"
+                  }
+                ]
+              },
               "generatedAt": "2026-01-01T00:00:00Z"
             }
           }

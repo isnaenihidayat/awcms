@@ -72,6 +72,7 @@ import { buildSecurityHeaders } from "../security/security-headers";
 import { isTurnstileRequired } from "../security/turnstile";
 import { isVideoEmbedEnabled } from "../security/video-embed";
 import { resolveAppProcessCount } from "./app-process-count";
+import { installSupervisorStatusListener } from "./supervisor-status";
 import { runWithResponsePressure } from "./response-pressure";
 
 const DEFAULT_PORT = 4321;
@@ -184,6 +185,13 @@ async function main(): Promise<void> {
 
   if (await maybeSupervise()) {
     return;
+  }
+
+  // A worker of a multi-process node listens to the primary's status broadcasts
+  // so `GET /api/v1/health` can report a dead sibling (Issue #1506). Not
+  // installed at the default count of 1.
+  if (resolveAppProcessCount() > 1) {
+    installSupervisorStatusListener();
   }
 
   // Must precede the import below: the adapter's built entry calls

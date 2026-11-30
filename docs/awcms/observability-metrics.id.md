@@ -1,6 +1,6 @@
 🇮🇩 Bahasa Indonesia · 🇬🇧 [English (source)](observability-metrics.md)
 
-<!-- i18n-source-hash: sha256:39c167bce56d34bc47ab4592f2b170ea5832918cd61665bb3fe4ec66f8551adb -->
+<!-- i18n-source-hash: sha256:85c7e69b937b1497f3671fa9ceaab75623674588e66c48701028bf8dcb2e5b78 -->
 
 # Observability: Metrics, SLOs, Job Health, and Provider Telemetry
 
@@ -59,6 +59,14 @@ Setiap metrik yang dipancarkan aplikasi wajib dideklarasikan di `METRIC_DEFINITI
 **Label yang butuh mekanisme bounding khusus**: registry key circuit-breaker provider bisa tenant-scoped (mis. `sso-oidc-discovery:<tenantId>:<providerKey>`, atau untuk ERP: `payment-gateway:<tenantId>:<providerKey>`). Menaruh string mentah itu di label metrik akan JADI KEDUANYA — kebocoran tenant-id dan kardinalitas tak terbatas. Fungsi bounding (`deriveProviderFamilyLabel`, dipertahankan dari basis) menyimpan hanya prefix literal, code-hardcoded sebelum `:` pertama — setiap call site provider di repo ini mengikuti konvensi yang sama "literal-category-prefix, optional dynamic `:`-suffix", jadi satu aturan split generik cukup.
 
 **Tidak ada tenant id, route ber-id tak terbatas, email/IP, object key, token, nomor rekening/NPWP, nominal transaksi, atau konten percakapan yang boleh muncul di label mana pun** — setiap nilai wajib berupa anggota enum tetap atau string literal kode, tidak pernah data yang berasal dari body request, record tenant, atau data finansial/personal.
+
+## Proses per node (ADR-0172, Issue #1506)
+
+Hanya berlaku bila `APP_PROCESS_COUNT` di atas 1 (bawaan 1 tidak mengubah apa pun).
+
+- **Label proses.** Primary memberi tiap worker nomor slot yang stabil (1 sampai N, dipakai ulang oleh penggantinya setelah restart) di `APP_WORKER_ID`. Baris log terstruktur worker memuat `workerId` dan `processRole: "worker"`; baris primary memuat `processRole: "primary"` (field `workerId`-nya, bila ada, menyebut worker yang dibicarakan baris itu). Setiap seri metrik yang dicatat worker mendapat label `workerId`, disuntikkan oleh `recordCounter`/`recordHistogram`/`recordGauge` dan tidak dideklarasikan per metrik, sehingga gauge per proses (gerbang work-class, kapasitas pool) dari proses berbeda tidak saling menimpa. Nilainya bilangan desimal kecil yang diterima satu validator (`currentWorkerId`); tidak memuat data pribadi dan melipatkan kardinalitas tiap metrik paling banyak N (paling banyak jumlah vCPU node). Pemanggil tidak dapat menimpanya.
+- **Verifikasi adapter metrik (diwajibkan ADR).** Saat perubahan ini **tidak ada adapter yang didaftarkan di mana pun di `src/` atau `scripts/`** (`setMetricsPort` tak punya titik panggil runtime) dan **tidak ada rute scrape**: bawaannya port no-op, jadi tidak ada yang diagregasi dan tidak ada yang dibuka. Adapter teks Prometheus opsional bersifat in-memory dan per proses. Pilihan terkecil yang benar karena itu adalah memberi label, bukan mengagregasi: saat operator memasang adapter, tiap worker memegang seri-nya sendiri, dibedakan oleh `workerId`. Rute scrape di balik port bersama akan mengenai worker sembarang, jadi memasangnya untuk N > 1 butuh port per proses atau agregasi di sisi supervisor; itu keputusan deployment yang sengaja tidak dibangun di sini.
+- **Health.** Primary menyiarkan snapshot (nomor slot dan `starting`/`up`/`restarting`, tidak ada yang lain) lewat kanal IPC cluster pada setiap perubahan dan saat worker mulai listening. `GET /api/v1/health` pada worker tersupervisi mengembalikan `status: "degraded"` plus objek `processes` selama ada slot yang bukan `up`, dan juga sebelum worker diberi tahu apa pun (gagal-tertutup). Status HTTP tetap 200 karena endpoint ini liveness (lihat `Dockerfile.production`); kegagalan yang harus dilihat orkestrator tetap primary keluar non-nol saat budget restart habis. Pada count bawaan body tidak berubah.
 
 ## Kesehatan antrean pengiriman (Issue #1412)
 

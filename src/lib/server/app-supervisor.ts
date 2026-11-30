@@ -27,6 +27,13 @@
  */
 import cluster from "node:cluster";
 
+import {
+  APP_WORKER_ID_ENV,
+  SUPERVISOR_MESSAGE_TYPE,
+  type SupervisorSnapshot,
+  type WorkerSlotState
+} from "./supervisor-status";
+
 export const RESTART_BUDGET = 5;
 export const RESTART_WINDOW_MS = 60_000;
 export const SHUTDOWN_TIMEOUT_MS = 30_000;
@@ -71,7 +78,7 @@ export function runSupervisor(options: SupervisorOptions): void {
   const {
     count,
     exec,
-    log = () => {},
+    log: rawLog = () => {},
     now = Date.now,
     exit = (code: number) => process.exit(code)
   } = options;
@@ -90,21 +97,76 @@ export function runSupervisor(options: SupervisorOptions): void {
     cluster.setupPrimary({ exec });
   }
 
+  // Issue #1506: every primary line says it is the primary, so a log reader can
+  // tell it from a worker's (whose lines carry `processRole: "worker"` and `workerId`).
+  const log: typeof rawLog = (level, event, fields) =>
+    rawLog(level, event, { processRole: "primary", ...fields });
+
   const deaths: number[] = [];
   let stopping = false;
 
-  const forkOne = () => {
-    const worker = cluster.fork();
+  // Issue #1506: a stable slot number (1..count) per worker, reused by the
+  // replacement after a restart. It is the worker's label in logs and metric
+  // series (`APP_WORKER_ID`) and the key of the status the primary broadcasts.
+  const slotOfWorker = new Map<number, number>();
+  const slotState = new Map<number, WorkerSlotState>();
 
-    log("info", "server.worker_started", { workerId: worker.id });
+  const snapshot = (): SupervisorSnapshot => ({
+    count,
+    workers: [...slotState].map(([workerId, state]) => ({ workerId, state }))
+  });
+
+  /** Tell every connected worker what the primary sees. A closed channel is not an error here. */
+  const broadcast = () => {
+    const message = { type: SUPERVISOR_MESSAGE_TYPE, snapshot: snapshot() };
+
+    for (const live of Object.values(cluster.workers ?? {})) {
+      try {
+        if (live?.isConnected()) live.send(message);
+      } catch {
+        // the worker is on its way out; the next exit event re-broadcasts
+      }
+    }
   };
 
+  const setState = (slot: number, state: WorkerSlotState) => {
+    slotState.set(slot, state);
+    broadcast();
+  };
+
+  const firstFreeSlot = (): number => {
+    const taken = new Set(slotOfWorker.values());
+
+    for (let i = 1; ; i += 1) {
+      if (!taken.has(i)) return i;
+    }
+  };
+
+  const forkOne = (slot: number) => {
+    const worker = cluster.fork({ [APP_WORKER_ID_ENV]: String(slot) });
+
+    slotOfWorker.set(worker.id, slot);
+    slotState.set(slot, "starting");
+    log("info", "server.worker_started", { workerId: slot });
+  };
+
+  cluster.on("listening", (worker) => {
+    const slot = slotOfWorker.get(worker.id);
+
+    if (slot !== undefined) setState(slot, "up");
+  });
+
   cluster.on("exit", (worker, code, signal) => {
+    const slot = slotOfWorker.get(worker.id);
+
+    slotOfWorker.delete(worker.id);
     log(stopping ? "info" : "warning", "server.worker_exited", {
-      workerId: worker.id,
+      workerId: slot ?? worker.id,
       code,
       signal
     });
+
+    if (slot !== undefined) setState(slot, "restarting");
 
     if (stopping) {
       if (Object.keys(cluster.workers ?? {}).length === 0) {
@@ -131,7 +193,8 @@ export function runSupervisor(options: SupervisorOptions): void {
       return;
     }
 
-    forkOne();
+    forkOne(slot ?? firstFreeSlot());
+    broadcast();
   });
 
   const stop = (signal: NodeJS.Signals) => {
@@ -163,8 +226,8 @@ export function runSupervisor(options: SupervisorOptions): void {
   process.on("SIGTERM", () => stop("SIGTERM"));
   process.on("SIGINT", () => stop("SIGINT"));
 
-  for (let i = 0; i < count; i += 1) {
-    forkOne();
+  for (let i = 1; i <= count; i += 1) {
+    forkOne(i);
   }
 
   log("info", "server.supervisor_started", { count });
