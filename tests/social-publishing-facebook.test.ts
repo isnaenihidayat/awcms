@@ -588,6 +588,7 @@ describe("the dedicated-role job (ADR-0157 section 6)", () => {
       renderRunnerDedicatedRoles([
         "payroll:catalog-boundary:job",
         "social-publishing:dispatch",
+        "social-publishing:token-exchange",
         "telegram-engagement:dispatch"
       ])
     );
