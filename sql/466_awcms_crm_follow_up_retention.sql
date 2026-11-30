@@ -42,11 +42,13 @@
 --   * a notification: `now()` when it leaves `pending`; NULL while pending;
 --     kept once settled (a settled notification is frozen by `sql/369`).
 --
--- Rows that existed before this migration have `terminal_at` NULL and are never
--- deletable by the floor (fail closed). The module ships inert and the window is
--- a year, so no deployment holds a closed task older than the window; a row
--- closed before this migration that must be purged needs an owner-approved,
--- documented backfill, not a silent one (recorded in the module README).
+-- Rows that existed before this migration and are already closed/settled get
+-- `terminal_at = now()` (the migration's own instant) by the CONSERVATIVE
+-- backfill below: they become deletable a full window after this migration, never
+-- earlier, whatever their real age. Without it a pre-existing settled notification
+-- would keep `terminal_at` NULL and block its parent task forever (the task cannot
+-- be deleted while a child remains). Open/pending rows stay NULL and are stamped
+-- by the trigger when they close.
 --
 -- The window is 365 days: the descriptor's `retentionMinDays` and its default,
 -- so the floor and the default agree and a tenant may only keep MORE than the
@@ -60,6 +62,43 @@ ALTER TABLE awcms_crm_follow_up_tasks
 
 ALTER TABLE awcms_crm_follow_up_notifications
   ADD COLUMN IF NOT EXISTS terminal_at timestamptz;
+
+-- ---------------------------------------------------------------------------
+-- Conservative backfill of rows closed/settled before this migration. Runs
+-- BEFORE the stamp triggers exist (their UPDATE branch keeps a NULL stamp on a
+-- closed row) and with the two update guards of sql/369 switched off and straight
+-- back on (they freeze a closed task and a settled notice, correctly, for
+-- everyone). Both tables are FORCE ROW LEVEL SECURITY and this statement is
+-- deliberately cross-tenant: with no app.current_tenant_id set, a migration owner
+-- that does not bypass RLS would see ZERO rows (or abort), and only where rows
+-- exist, so an empty CI database would not show it. FORCE is dropped for the
+-- duration and restored below (the sql/103, sql/236 pattern); the runner wraps
+-- the file in one transaction and ALTER TABLE holds ACCESS EXCLUSIVE, so no other
+-- session sees the tables without it.
+-- ---------------------------------------------------------------------------
+ALTER TABLE awcms_crm_follow_up_tasks NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE awcms_crm_follow_up_notifications NO FORCE ROW LEVEL SECURITY;
+ALTER TABLE awcms_crm_follow_up_tasks
+  DISABLE TRIGGER awcms_crm_follow_up_tasks_update_guard;
+ALTER TABLE awcms_crm_follow_up_notifications
+  DISABLE TRIGGER awcms_crm_follow_up_notifications_update_guard;
+
+UPDATE awcms_crm_follow_up_tasks
+   SET terminal_at = now()
+ WHERE status IN ('completed', 'cancelled')
+   AND terminal_at IS NULL;
+
+UPDATE awcms_crm_follow_up_notifications
+   SET terminal_at = now()
+ WHERE status <> 'pending'
+   AND terminal_at IS NULL;
+
+ALTER TABLE awcms_crm_follow_up_tasks
+  ENABLE TRIGGER awcms_crm_follow_up_tasks_update_guard;
+ALTER TABLE awcms_crm_follow_up_notifications
+  ENABLE TRIGGER awcms_crm_follow_up_notifications_update_guard;
+ALTER TABLE awcms_crm_follow_up_tasks FORCE ROW LEVEL SECURITY;
+ALTER TABLE awcms_crm_follow_up_notifications FORCE ROW LEVEL SECURITY;
 
 CREATE OR REPLACE FUNCTION awcms_crm_follow_up_tasks_terminal_stamp()
 RETURNS trigger

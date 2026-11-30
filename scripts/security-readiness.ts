@@ -2023,16 +2023,20 @@ export const WORKER_ROLE_GRANTS: Record<string, string[]> = {
   // consumer (in `domain-events:dispatch`) and `crm-follow-up:dispatch` both run
   // as `awcms_worker`: they READ the configuration (settings, rules, revisions;
   // never written by the worker), create and settle tasks and notices, and
-  // append actions and stop signals. No DELETE anywhere; the triggers of
+  // append actions and stop signals. DELETE only on tasks, actions and
+  // notifications, added by `sql/466` (Issue #1485) for
+  // `crm-follow-up:retention:purge` and bounded by RESTRICTIVE row policies and
+  // delete-floor triggers to closed/settled rows older than 365 days (pinned
+  // below); never on settings, rules, revisions or stop signals. The triggers of
   // sql/369 keep actions and stop signals append-only and a closed task or a
   // settled notice frozen.
   awcms_crm_follow_up_settings: ["SELECT"],
   awcms_crm_follow_up_rules: ["SELECT"],
   awcms_crm_follow_up_rule_revisions: ["SELECT"],
-  awcms_crm_follow_up_tasks: ["SELECT", "INSERT", "UPDATE"],
-  awcms_crm_follow_up_task_actions: ["SELECT", "INSERT"],
+  awcms_crm_follow_up_tasks: ["DELETE", "SELECT", "INSERT", "UPDATE"],
+  awcms_crm_follow_up_task_actions: ["DELETE", "SELECT", "INSERT"],
   awcms_crm_follow_up_stop_signals: ["SELECT", "INSERT"],
-  awcms_crm_follow_up_notifications: ["SELECT", "INSERT", "UPDATE"]
+  awcms_crm_follow_up_notifications: ["DELETE", "SELECT", "INSERT", "UPDATE"]
   // `awcms_hr_commission_intake_settings` is deliberately absent: the worker
   // holds only a COLUMN-level SELECT on (tenant_id, commission_intake_enabled)
   // (see WORKER_COLUMN_GRANTS), which the port and the intake insert trigger read.
@@ -3040,6 +3044,17 @@ export const CRM_FOLLOW_UP_RETENTION_FLOOR_POLICIES: readonly PinnedPolicy[] = [
  * not bind (an owner, or a single-role deployment).
  */
 export const CRM_FOLLOW_UP_RETENTION_TRIGGERS: readonly PinnedTrigger[] = [
+  {
+    // sql/466 narrowed this trigger from UPDATE OR DELETE to UPDATE only (the
+    // DELETE half became the delete floor below): the action history is still
+    // never changed, and `events: "update"` is EXACT, so a DELETE bit coming
+    // back (or the trigger vanishing) is a finding.
+    table: "awcms_crm_follow_up_task_actions",
+    trigger: "awcms_crm_follow_up_task_actions_immutable",
+    fn: "awcms_crm_follow_up_immutable_row_guard",
+    events: "update",
+    body: "BEGIN RAISE EXCEPTION '% is append-only: rows are never changed or removed', TG_TABLE_NAME USING ERRCODE = '23514'; END;"
+  },
   {
     table: "awcms_crm_follow_up_tasks",
     trigger: "awcms_crm_follow_up_tasks_terminal_stamp",

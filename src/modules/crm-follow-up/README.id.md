@@ -1,6 +1,6 @@
 🇮🇩 Bahasa Indonesia · 🇬🇧 [English (source)](README.md)
 
-<!-- i18n-source-hash: sha256:2d471f42a2beb4c40eec205348e4d20982bdd376465c051abb07677b50665951 -->
+<!-- i18n-source-hash: sha256:38ad9d4137347dc6015f8b9a8e409da0c901cb94c4053fb474537f0cff53a577 -->
 
 # `crm_follow_up`
 
@@ -58,10 +58,11 @@ Setiap penulisan membawa `Idempotency-Key`; penulisan tugas membawa `expectedVer
 - Tugas tertutup, riwayat aksinya, dan notifikasinya yang sudah selesai dihapus **dua belas bulan** setelah tugas ditutup (365 hari: bawaan, minimum deskriptor, dan lantai database). Tiga deskriptor `data_lifecycle` ber-mode delegasi (`crm_follow_up.tasks`, `.task_actions`, `.notifications`) menggantikan entri `BOUNDED_BY_DESIGN`; `bun run crm-follow-up:retention:purge` (harian, `awcms_worker`, setiap tenant, digerbangi legal hold, batch terbatas, diaudit hanya dengan hitungan) adalah adopternya.
 - Satuannya satu tugas TERTUTUP utuh: aksi, lalu notifikasi, lalu tugas, dalam satu transaksi. Tugas terbuka atau tereskalasi, tugas dengan notifikasi pending atau yang baru selesai, sinyal berhenti, aturan, dan revisi tidak pernah dihapus (sinyal berhenti harus tetap menang).
 - `sql/466` menambah lantai per-baris yang tidak bergantung pada aplikasi: `terminal_at`, dicap oleh trigger dari jam database (tidak ada role yang dapat memundurkannya), trigger BEFORE DELETE yang tidak bergantung role pada tiap tabel, dan policy RESTRICTIVE `FOR DELETE TO awcms_worker` pada tiap tabel; `security:readiness` memin policy dan trigger pada ekspresi persisnya dan mengujinya pada baris yang dimundurkan dalam transaksi yang di-rollback. `awcms_app` tetap tanpa DELETE.
+- Jendela diukur dengan jam DATABASE (`transaction_timestamp()`), tidak pernah jam aplikasi. Job keluar dengan kode non-nol bila ada tenant yang gagal, sehingga penjadwal melihatnya.
 - Sisa: keunikan `(rule, source event)` hidup pada baris tugas, jadi pengiriman ulang event lead YANG SAMA yang lebih tua dari jendela dapat membuat tugas lagi; lead yang sudah berhenti tetap tidak mendapat apa pun.
 
 ## Tindak lanjut tercatat
 
 - Pemilih staf untuk penerima tugas tetap dan penerima eskalasi di editor: formulir menerima id orangnya (server menolak id yang bukan pengguna aktif tenant, `422 USER_NOT_FOUND`) karena belum ada pemilih orang yang dapat dipakai ulang. Filter pipeline juga masih berupa id sampai `crm_leads` menyediakan pemilih pipeline.
-- Baris yang ditutup atau diselesaikan SEBELUM `sql/466` memiliki `terminal_at` NULL dan tidak pernah dihapus oleh lantai (gagal-tertutup). Modul dikirim tidak aktif dan jendelanya setahun, jadi belum ada yang jatuh tempo; backfill baris semacam itu, bila suatu deployment memerlukannya, adalah migrasi yang disetujui pemilik, bukan diam-diam.
+- Baris yang sudah tertutup atau selesai saat `sql/466` berjalan dicap `terminal_at = now()` oleh backfill konservatifnya (FORCE RLS dilepas untuk satu pernyataan itu, dua guard update sql/369 dimatikan lalu langsung dinyalakan): baris itu baru dapat dihapus satu jendela penuh SETELAH migrasi, berapa pun usia aslinya, dan tidak pernah sebelumnya. Tanpa backfill, notifikasi selesai yang sudah ada akan tetap ber-cap NULL dan memblokir tugas induknya selamanya.
 - Sinyal berhenti karena balasan dan penarikan consent dari batas inbound (#1144/#1164) dan modul consent kanal, lewat port (O2); saat ini staf mencatatnya lewat API.

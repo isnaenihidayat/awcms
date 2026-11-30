@@ -57,7 +57,6 @@ export type PurgeCrmFollowUpOptions = {
   retentionDays?: number;
   /** Tasks per pass. */
   batchLimit?: number;
-  now?: Date;
   correlationId?: string;
 };
 
@@ -69,23 +68,12 @@ export type PurgeCrmFollowUpResult = {
   held: boolean;
 };
 
-export function resolveCrmFollowUpRetentionCutoff(
-  now: Date,
-  retentionDays: number
-): Date {
-  return new Date(
-    now.getTime() -
-      clampCrmFollowUpRetentionDays(retentionDays) * 24 * 60 * 60 * 1000
-  );
-}
-
 export async function purgeCrmFollowUp(
   sql: Bun.SQL,
   tenantId: string,
   legalHoldGuard: LegalHoldGuardPort,
   options: PurgeCrmFollowUpOptions = {}
 ): Promise<PurgeCrmFollowUpResult> {
-  const now = options.now ?? new Date();
   const batchLimit = Math.max(
     1,
     Math.min(
@@ -96,7 +84,6 @@ export async function purgeCrmFollowUp(
   const retentionDays = clampCrmFollowUpRetentionDays(
     options.retentionDays ?? CRM_FOLLOW_UP_DEFAULT_RETENTION_DAYS
   );
-  const cutoff = resolveCrmFollowUpRetentionCutoff(now, retentionDays);
 
   return withTenantOrThrow(
     sql,
@@ -108,6 +95,17 @@ export async function purgeCrmFollowUp(
         purgedNotifications: 0,
         held: false
       };
+
+      // The window is measured on the DATABASE clock, the same one that stamps
+      // `terminal_at` and that the floors compare against: an application clock
+      // (skewed, or mocked) must not decide what is old enough to delete, and a
+      // millisecond `Date` bound against a microsecond stamp would misplace the
+      // boundary row.
+      const cutoffSql = tx`(transaction_timestamp() - make_interval(days => ${retentionDays}))`;
+      const cutoffRows = (await tx`SELECT ${cutoffSql} AS cutoff`) as {
+        cutoff: Date;
+      }[];
+      const cutoffIso = new Date(cutoffRows[0]!.cutoff).toISOString();
 
       for (const key of CRM_FOLLOW_UP_LIFECYCLE_KEYS) {
         if (await legalHoldGuard.isDescriptorHeld(tx, tenantId, key)) {
@@ -127,12 +125,12 @@ export async function purgeCrmFollowUp(
         FROM awcms_crm_follow_up_tasks t
         WHERE t.tenant_id = ${tenantId}
           AND t.status IN ('completed', 'cancelled')
-          AND t.terminal_at < ${cutoff}
+          AND t.terminal_at < ${cutoffSql}
           AND NOT EXISTS (
             SELECT 1 FROM awcms_crm_follow_up_notifications n
             WHERE n.tenant_id = t.tenant_id AND n.task_id = t.id
               AND (n.status = 'pending'
-                   OR n.terminal_at IS NULL OR n.terminal_at >= ${cutoff})
+                   OR n.terminal_at IS NULL OR n.terminal_at >= ${cutoffSql})
           )
         ORDER BY t.terminal_at ASC, t.id ASC
         LIMIT ${batchLimit}
@@ -152,7 +150,7 @@ export async function purgeCrmFollowUp(
         WHERE n.tenant_id = ${tenantId}
           AND n.task_id = ANY(${tx.array(taskIds, "uuid")})
           AND (n.status = 'pending'
-               OR n.terminal_at IS NULL OR n.terminal_at >= ${cutoff})
+               OR n.terminal_at IS NULL OR n.terminal_at >= ${cutoffSql})
       `) as { task_id: string }[];
       const blocked = new Set(stillBlocked.map((row) => row.task_id));
       const units = taskIds.filter((id) => !blocked.has(id));
@@ -203,7 +201,7 @@ export async function purgeCrmFollowUp(
             purgedActions: result.purgedActions,
             purgedNotifications: result.purgedNotifications,
             retentionDays,
-            cutoffIso: cutoff.toISOString()
+            cutoffIso
           },
           correlationId: options.correlationId
         });

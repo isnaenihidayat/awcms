@@ -530,10 +530,7 @@ suite("crm_follow_up retention against PostgreSQL (sql/466)", () => {
     }
 
     expect(
-      await purgeCrmFollowUp(worker, TENANT_A, noHold, {
-        now: new Date(Date.now() + 5000 * DAY),
-        retentionDays: 365
-      })
+      await purgeCrmFollowUp(worker, TENANT_A, noHold, { retentionDays: 365 })
     ).toMatchObject({
       purgedTasks: 0,
       purgedActions: 0,
@@ -581,6 +578,111 @@ suite("crm_follow_up retention against PostgreSQL (sql/466)", () => {
     expect(Date.now() - new Date(closed.notice_at!).getTime()).toBeLessThan(
       60_000
     );
+  });
+
+  test("T4: the action history is still UPDATE-proof for the owner after sql/466, and its trigger is pinned UPDATE-only", async () => {
+    const seeded = await seedTask({ status: "open", ageDays: 0 });
+
+    try {
+      await assertRejected(
+        getAdminSql()`
+          UPDATE awcms_crm_follow_up_task_actions SET reason = 'overdue'
+          WHERE task_id = ${seeded.taskId}
+        `,
+        "owner UPDATE of an action"
+      );
+    } finally {
+      resetDatabaseCircuitBreakerForTests();
+    }
+
+    const immutable = CRM_FOLLOW_UP_RETENTION_TRIGGERS.find(
+      (pin) => pin.trigger === "awcms_crm_follow_up_task_actions_immutable"
+    );
+
+    expect(immutable?.events).toBe("update");
+    expect(await pinTriggerFunction(getAdminSql(), immutable!)).toBeNull();
+  });
+
+  /**
+   * Runs `statements` in a transaction that is ALWAYS rolled back, then reports
+   * what security:readiness' pins and probe say about the broken state.
+   */
+  async function findingsAfter(statements: string[]): Promise<string[]> {
+    const findings: string[] = [];
+
+    try {
+      await getAdminSql().begin(async (tx) => {
+        for (const statement of statements) await tx.unsafe(statement);
+
+        for (const pin of CRM_FOLLOW_UP_RETENTION_FLOOR_POLICIES) {
+          const finding = await pinPolicyExpression(
+            tx as unknown as Bun.SQL,
+            pin
+          );
+
+          if (finding) findings.push(finding);
+        }
+
+        for (const pin of CRM_FOLLOW_UP_RETENTION_TRIGGERS) {
+          const finding = await pinTriggerFunction(
+            tx as unknown as Bun.SQL,
+            pin
+          );
+
+          if (finding) findings.push(finding);
+        }
+
+        throw new Error("rollback-probe");
+      });
+    } catch (error) {
+      if ((error as Error).message !== "rollback-probe") throw error;
+    }
+
+    return findings;
+  }
+
+  test("T1: breaking a floor turns readiness red, and the restored database is green again", async () => {
+    // Green first.
+    expect(await findingsAfter([])).toEqual([]);
+
+    // 1. The worker's RESTRICTIVE policy dropped.
+    expect(
+      await findingsAfter([
+        "DROP POLICY awcms_crm_follow_up_tasks_worker_retention_floor ON awcms_crm_follow_up_tasks"
+      ])
+    ).toEqual([
+      expect.stringContaining(
+        "awcms_crm_follow_up_tasks_worker_retention_floor is missing"
+      )
+    ]);
+
+    // 2. The 365 in a delete-floor body changed.
+    const widened = await getAdminSql()`
+      SELECT pg_get_functiondef('awcms_crm_follow_up_tasks_delete_floor'::regproc) AS def
+    `;
+    const definition = (widened as { def: string }[])[0]!.def.replace(
+      "365 days",
+      "1 day"
+    );
+
+    expect(definition).toContain("1 day");
+    expect(await findingsAfter([definition])).toEqual([
+      expect.stringContaining("awcms_crm_follow_up_tasks_delete_floor")
+    ]);
+
+    // 3. A stamp trigger disabled.
+    expect(
+      await findingsAfter([
+        "ALTER TABLE awcms_crm_follow_up_notifications DISABLE TRIGGER awcms_crm_follow_up_notifications_terminal_stamp"
+      ])
+    ).toEqual([
+      expect.stringContaining(
+        "awcms_crm_follow_up_notifications_terminal_stamp"
+      )
+    ]);
+
+    // Each break was rolled back: the real database is green again.
+    expect(await findingsAfter([])).toEqual([]);
   });
 
   test("security:readiness pins the floors exactly and its behavioural probe passes", async () => {
