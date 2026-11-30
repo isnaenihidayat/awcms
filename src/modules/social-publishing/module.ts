@@ -97,10 +97,12 @@ export const socialPublishingModule = defineModule({
   name: "Social Publishing",
   version: "0.1.0",
   /**
-   * `experimental`: the operator screen is a recorded follow-up and ADR-0021
-   * criterion 1 asks every ACTIVE module for an admin screen. No `navigation`
-   * entry until that screen lands in the same change (a nav entry without a
-   * page is a permanent 404). The API is complete.
+   * `experimental`, deliberately, after the operator screens landed (Issue
+   * #1634): the module is OFF by default (`SOCIAL_PUBLISHING_ENABLED`) and its
+   * only connector sits behind its own flag, which is also OFF. The screens exist
+   * (`/admin/social-publishing`, `/new`, `/{id}`, `/rules`), so ADR-0021
+   * criterion 1 is met; flipping the module to `active` is a separate decision
+   * for when a connector is switched on, not part of the screens.
    */
   status: "experimental",
   description:
@@ -153,6 +155,26 @@ export const socialPublishingModule = defineModule({
     ],
     subscribes: []
   },
+  navigation: [
+    {
+      labelKey: "admin.layout.nav_social_publishing",
+      path: "/admin/social-publishing",
+      order: 88,
+      requiredPermission: "social_publishing.publications.read"
+    },
+    {
+      labelKey: "admin.layout.nav_social_publishing_rules",
+      path: "/admin/social-publishing/rules",
+      order: 89,
+      requiredPermission: "social_publishing.rules.read"
+    },
+    {
+      labelKey: "admin.layout.nav_social_publishing_new",
+      path: "/admin/social-publishing/new",
+      order: 90,
+      requiredPermission: "social_publishing.publications.publish"
+    }
+  ],
   /**
    * Nine permissions, every one enforced by an endpoint added in the same change
    * and seeded by `sql/331`. Using an account is additionally gated by the

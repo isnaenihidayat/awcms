@@ -1548,8 +1548,23 @@ export const READER_BUDGET_BYTES = 39_000;
  * Rebase note: `main` had moved to 414,660 B, so this branch's own raise
  * (+6,255 B, written against 400,900 B) is stacked on it, giving
  * 420,915 B; the gate re-measures the combined bundle.
+ *
+ * **Raised for the #1634 social-publishing screens**: +5,007 B (420,915 ->
+ * 425,922), measured 425,782 B on a clean build against `main` at 420,455 B
+ * (so the screens cost 5,327 B), margin 140 B as above. Three page scripts,
+ * each on its own screen only: `/admin/social-publishing/[id]` (approve,
+ * schedule, clear the schedule, cancel and a per-account retry, each with an
+ * `Idempotency-Key` and a confirmation, 1,597 B), `/new` (one idempotent write
+ * that redirects to the new publication, 1,437 B) and `/rules` (the two switches,
+ * enable/disable and add a rule, 1,417 B), plus the 669 B pure body-builder
+ * module (`social-publishing-screen.ts`) they share. The list ships no script.
+ * The lifecycle is the shared `admin-form-client.ts`, the key source the shared
+ * `admin-idempotency-key.ts`, the confirmation the shared
+ * `confirm-dialog-client.ts` and the message/failure helpers the shared
+ * `crm-leads-write-client.ts` (reused, not copied: that saved 106 B), so there
+ * is no per-screen duplication left to recover. The remainder is stylesheet.
  */
-export const APP_BUDGET_BYTES = 420_915;
+export const APP_BUDGET_BYTES = 425_922;
 
 /**
  * Largest file at baseline 16,800 B (2026-08-05) + 25% was 21,000 B.

@@ -1,6 +1,6 @@
 🇮🇩 Bahasa Indonesia · 🇬🇧 [English (source)](social-publishing.md)
 
-<!-- i18n-source-hash: sha256:52ea6d9052b848f9fdb2a4afd609472ace4c3c2c5f447aa5b536115f2c3e12f5 -->
+<!-- i18n-source-hash: sha256:a05ef44852332f7b358b8c5d76fe6086a074df7de2c48480b0df4d6cccd0c92b -->
 
 # Penerbitan sosial (`social_publishing`)
 
@@ -75,7 +75,7 @@ Trigger database menegakkan: snapshot dan identitas tidak pernah berubah; job `p
 
 ## 6. Permission
 
-`publications.read`, `publications.publish`, `publications.schedule`, `publications.approve`, `publications.cancel`, `jobs.retry`, `rules.read`, `rules.configure`, `settings.configure` (modul `social_publishing`, di-seed `sql/331`). Semuanya ada di ledger `NOT_YET_SCREENED` sampai layar hadir. Tenant yang dibuat sebelum migrasi ini membutuhkan `bun run identity-access:permissions:backfill`.
+`publications.read`, `publications.publish`, `publications.schedule`, `publications.approve`, `publications.cancel`, `jobs.retry`, `rules.read`, `rules.configure`, `settings.configure` (modul `social_publishing`, di-seed `sql/331`). Kesembilannya diklaim layar operator (Issue #1634) dan keluar dari ledger `NOT_YET_SCREENED`. Tenant yang dibuat sebelum migrasi ini membutuhkan `bun run identity-access:permissions:backfill`.
 
 ## 7. Konfigurasi
 
@@ -114,7 +114,7 @@ Trigger database menegakkan: snapshot dan identitas tidak pernah berubah; job `p
 ## 9. Keterbatasan tersisa
 
 - **Satu adapter provider, Facebook Pages, hanya publish** (#1146, mati secara default); #1147 sampai #1151 tersisa. Persetujuan aplikasi provider (Meta App Review untuk Facebook) adalah langkah bisnis di luar repositori ini. Reply, comments, DM, dan inbound Facebook adalah tindak lanjut (ADR-0157 bagian 8, batas inbound #1144). **Saklar Facebook tetap mati sampai** tinjauan keamanan manusia atas jalur kredensial dan Meta App Review selesai (residu L8, syarat ketiga, ditutup oleh `sql/386`, di bawah).
-- **Tanpa layar admin.** Layar admin SISTEM dibangun di sini ([ADR-0051](../adr/0051-admin-screens-consolidated-in-awcms.id.md)); kontrak layarnya adalah UP-08 sampai UP-16 di [`omnichannel-ui-ux-screen-contracts.id.md`](omnichannel-ui-ux-screen-contracts.id.md).
+- **Layar operator ada (Issue #1634) tetapi sengaja sempit.** `/admin/social-publishing` (daftar dengan status turunan), `/new` (publikasi tulisan tangan), `/{id}` (snapshot immutable untuk ditinjau: caption, tautan, gambar beserta teks alternatif dan kreditnya; tabel job per akun; setujui, jadwalkan, batalkan, coba ulang) dan `/rules` (aturan dan dua saklar tenant). Tidak ada cara MENYUNTING snapshot (peninjau membatalkan dan menulis yang baru), tidak ada pemilih media di `/new` (gambar disebut dengan id pustaka medianya), tidak ada tampilan kalender dan tidak ada progres realtime. Layar admin SISTEM dibangun di sini ([ADR-0051](../adr/0051-admin-screens-consolidated-in-awcms.id.md)); kontrak layarnya adalah UP-08 sampai UP-16 di [`omnichannel-ui-ux-screen-contracts.id.md`](omnichannel-ui-ux-screen-contracts.id.md).
 - **Retensi bukti publikasi (Issue #1145, `sql/357`).** Publikasi, job, dan percobaan punya descriptor `data_lifecycle` nyata (`social_publishing.publications`, `.jobs`, `.attempts`), dijalankan adopter terdelegasi `bun run social-publishing:retention:purge` (harian). Unitnya satu publikasi utuh: ia dihapus (percobaan, lalu job, lalu publikasi, dalam satu transaksi) hanya bila berstatus `ready`, `cancelled`, atau `refused`, dan ia beserta setiap job-nya terminal (`published`, `failed`, `cancelled`) dan lebih tua dari jendela. Job yang menunggu, job `needs_reconciliation`, dan publikasi `pending_approval` tidak pernah dihapus. Legal hold pada salah satu dari tiga kunci menghentikan purge untuk tenant itu. **Default 730 hari, batas 365 sampai 3650: default usulan yang boleh diubah pemilik** (`domain/social-publishing-lifecycle.ts`); lantai database menolak DELETE `awcms_worker` atas apa pun yang lebih muda dari 365 hari atau belum terminal apa pun permintaan kodenya, jadi menurunkan minimum juga butuh migrasi. `awcms_app` tetap tidak dapat menghapus ketiganya. Jendela dan lantai diukur dari `terminal_at`, stempel yang hanya ditulis trigger database dari jam database (saat job masuk status terminal, saat publikasi meninggalkan `pending_approval`), tidak pernah dari `updated_at`, yang dapat ditulis app dan worker (M-2 audit #1261). Lantai database bersifat **per baris** (L-3): menjaga publikasi tetap utuh adalah tugas purge, dan legal hold ditegakkan purge, bukan lantai (L-4), sama seperti modul lain. Baris yang ada sebelum `sql/357` tidak punya `terminal_at` dan tidak pernah dihapus oleh lantai.
 - **Tanpa template caption**, tanpa pemformatan per provider selain menolak konten yang melebihi plafon panjang, tipe, atau ukuran, tanpa varian video, short, atau story (kosakatanya tertutup dan dicadangkan).
 - Jendela crash antara "provider menerima post" dan "job difinalisasi" hanya tertutup di mana provider menghormati kunci idempotensi yang diteruskan.
