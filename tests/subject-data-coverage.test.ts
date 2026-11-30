@@ -428,6 +428,7 @@ describe("the contract version records the addition", () => {
     // 4.7.0 (ADR-0164) adds `emailTemplateCategories` and `whatsappTemplates`;
     // likewise nothing here.
     // 4.12.0 (Issue #1462) adds `ModuleNavigationEntry.label`; likewise nothing here.
-    expect(MODULE_CONTRACT_VERSION).toBe("4.12.0");
+    // 4.13.0 (Issue #1463) adds `ModuleDescriptor.screensPending`; likewise nothing here.
+    expect(MODULE_CONTRACT_VERSION).toBe("4.13.0");
   });
 });
