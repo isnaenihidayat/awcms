@@ -74,6 +74,8 @@ export const newsletterModule = defineModule({
   navigation: [
     {
       labelKey: "admin.layout.nav_newsletter",
+      label: "Newsletter",
+      icon: "mail",
       path: "/admin/newsletter",
       order: 71,
       requiredPermission: "newsletter.subscribers.read"
