@@ -316,6 +316,13 @@ export const NOT_YET_SCREENED: readonly string[] = [
   // recording or reversing a conversion, soft delete and restore. Each is a
   // form or a review flow of its own; the follow-up that screens one removes
   // its key here in the same change. SYSTEM admin, built here.
+  // crm_leads.contact_links (3) — Issue #1500. API-first: the shared contact
+  // link evidence is recorded and revoked through the API; its screen (an
+  // evidence list on the lead detail) is the recorded follow-up. SYSTEM admin,
+  // built here.
+  "crm_leads.contact_links.create",
+  "crm_leads.contact_links.read",
+  "crm_leads.contact_links.revoke",
   "crm_leads.conversions.approve",
   "crm_leads.leads.create",
   "crm_leads.leads.delete",

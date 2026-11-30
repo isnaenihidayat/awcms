@@ -1,11 +1,11 @@
 {
   "packVersion": 1,
-  "contractSha256": "c5e8c923c50b80ff3e6e0b2fa134a447f7eefa832ae3b1f5a7c4c7d04347f276",
+  "contractSha256": "20797ec80c993ddd74c0c302060eba23cee1b3a8a775089ff9895088655457f2",
   "summary": {
-    "operations": 744,
-    "fixtures": 1787,
+    "operations": 748,
+    "fixtures": 1800,
     "declared": 13,
-    "generated": 1774,
+    "generated": 1787,
     "skipped": 4
   },
   "sharedResponses": {
@@ -15148,6 +15148,269 @@
         "value": {
           "expectedVersion": 1,
           "outcome": "reached"
+        }
+      }
+    },
+    "GET /api/v1/crm-leads/contact-link-evidence": {
+      "responses": {
+        "200": {
+          "contentType": "application/json",
+          "source": "generated",
+          "value": {
+            "success": true,
+            "data": {
+              "items": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000000",
+                  "leadId": "00000000-0000-4000-8000-000000000000",
+                  "channelAccountId": "00000000-0000-4000-8000-000000000000",
+                  "contactRef": "example",
+                  "method": "first_party_form",
+                  "provenanceRef": "example",
+                  "occurredAt": "2026-01-01T00:00:00Z",
+                  "recordedAt": "2026-01-01T00:00:00Z",
+                  "recordedBy": "00000000-0000-4000-8000-000000000000",
+                  "revokedAt": "2026-01-01T00:00:00Z",
+                  "revokedBy": "00000000-0000-4000-8000-000000000000",
+                  "revokeReason": "wrong_person",
+                  "erasedAt": "2026-01-01T00:00:00Z"
+                }
+              ],
+              "nextCursor": "example"
+            },
+            "meta": {}
+          }
+        },
+        "400": {
+          "$ref": "#/sharedResponses/BadRequest"
+        },
+        "401": {
+          "$ref": "#/sharedResponses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/sharedResponses/Forbidden"
+        },
+        "503": {
+          "contentType": "application/json",
+          "source": "generated",
+          "value": {
+            "success": false,
+            "error": {
+              "code": "example",
+              "message": "example"
+            },
+            "meta": {
+              "correlationId": "example",
+              "requestId": "example"
+            }
+          }
+        }
+      },
+      "operationId": "listCrmContactLinkEvidence"
+    },
+    "POST /api/v1/crm-leads/contact-link-evidence": {
+      "responses": {
+        "200": {
+          "contentType": "application/json",
+          "source": "generated",
+          "value": {
+            "success": true,
+            "data": {
+              "id": "00000000-0000-4000-8000-000000000000",
+              "method": "first_party_form",
+              "duplicate": true
+            },
+            "meta": {}
+          }
+        },
+        "201": {
+          "contentType": "application/json",
+          "source": "generated",
+          "value": {
+            "success": true,
+            "data": {
+              "id": "00000000-0000-4000-8000-000000000000",
+              "method": "first_party_form",
+              "duplicate": true
+            },
+            "meta": {}
+          }
+        },
+        "400": {
+          "$ref": "#/sharedResponses/BadRequest"
+        },
+        "401": {
+          "$ref": "#/sharedResponses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/sharedResponses/Forbidden"
+        },
+        "404": {
+          "$ref": "#/sharedResponses/NotFound"
+        },
+        "409": {
+          "contentType": "application/json",
+          "source": "generated",
+          "value": {
+            "success": false,
+            "error": {
+              "code": "example",
+              "message": "example"
+            },
+            "meta": {
+              "correlationId": "example",
+              "requestId": "example"
+            }
+          }
+        },
+        "503": {
+          "contentType": "application/json",
+          "source": "generated",
+          "value": {
+            "success": false,
+            "error": {
+              "code": "example",
+              "message": "example"
+            },
+            "meta": {
+              "correlationId": "example",
+              "requestId": "example"
+            }
+          }
+        }
+      },
+      "operationId": "recordCrmContactLink",
+      "request": {
+        "contentType": "application/json",
+        "source": "generated",
+        "value": {
+          "leadId": "00000000-0000-4000-8000-000000000000",
+          "channelAccountId": "00000000-0000-4000-8000-000000000000",
+          "contactRef": "example",
+          "method": "first_party_form",
+          "provenanceRef": "example",
+          "occurredAt": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    "GET /api/v1/crm-leads/contact-link-evidence/{id}": {
+      "responses": {
+        "200": {
+          "contentType": "application/json",
+          "source": "generated",
+          "value": {
+            "success": true,
+            "data": {
+              "id": "00000000-0000-4000-8000-000000000000",
+              "leadId": "00000000-0000-4000-8000-000000000000",
+              "channelAccountId": "00000000-0000-4000-8000-000000000000",
+              "contactRef": "example",
+              "method": "first_party_form",
+              "provenanceRef": "example",
+              "occurredAt": "2026-01-01T00:00:00Z",
+              "recordedAt": "2026-01-01T00:00:00Z",
+              "recordedBy": "00000000-0000-4000-8000-000000000000",
+              "revokedAt": "2026-01-01T00:00:00Z",
+              "revokedBy": "00000000-0000-4000-8000-000000000000",
+              "revokeReason": "wrong_person",
+              "erasedAt": "2026-01-01T00:00:00Z"
+            },
+            "meta": {}
+          }
+        },
+        "400": {
+          "$ref": "#/sharedResponses/BadRequest"
+        },
+        "401": {
+          "$ref": "#/sharedResponses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/sharedResponses/Forbidden"
+        },
+        "404": {
+          "$ref": "#/sharedResponses/NotFound"
+        },
+        "503": {
+          "contentType": "application/json",
+          "source": "generated",
+          "value": {
+            "success": false,
+            "error": {
+              "code": "example",
+              "message": "example"
+            },
+            "meta": {
+              "correlationId": "example",
+              "requestId": "example"
+            }
+          }
+        }
+      },
+      "operationId": "getCrmContactLinkEvidence"
+    },
+    "POST /api/v1/crm-leads/contact-link-evidence/{id}/revoke": {
+      "responses": {
+        "200": {
+          "contentType": "application/json",
+          "source": "generated",
+          "value": {
+            "success": true,
+            "data": {
+              "id": "00000000-0000-4000-8000-000000000000",
+              "revoked": true
+            },
+            "meta": {}
+          }
+        },
+        "400": {
+          "$ref": "#/sharedResponses/BadRequest"
+        },
+        "401": {
+          "$ref": "#/sharedResponses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/sharedResponses/Forbidden"
+        },
+        "404": {
+          "$ref": "#/sharedResponses/NotFound"
+        },
+        "409": {
+          "contentType": "application/json",
+          "source": "generated",
+          "value": {
+            "success": false,
+            "error": {
+              "code": "example",
+              "message": "example"
+            },
+            "meta": {
+              "correlationId": "example",
+              "requestId": "example"
+            }
+          }
+        },
+        "503": {
+          "contentType": "application/json",
+          "source": "generated",
+          "value": {
+            "success": false,
+            "error": {
+              "code": "example",
+              "message": "example"
+            },
+            "meta": {
+              "correlationId": "example",
+              "requestId": "example"
+            }
+          }
+        }
+      },
+      "operationId": "revokeCrmContactLink",
+      "request": {
+        "contentType": "application/json",
+        "source": "generated",
+        "value": {
+          "reason": "wrong_person"
         }
       }
     },
