@@ -1,11 +1,11 @@
 {
   "packVersion": 1,
-  "contractSha256": "8c6127687c364f51687b124083f679fc9a03a343759728ce0e2ad8cb88cb911d",
+  "contractSha256": "9ee594b9ae7afd91144f2a104708ac2ea0876b7f567a6e48ae501f430d470c3e",
   "summary": {
-    "operations": 744,
-    "fixtures": 1787,
+    "operations": 746,
+    "fixtures": 1791,
     "declared": 13,
-    "generated": 1774,
+    "generated": 1778,
     "skipped": 4
   },
   "sharedResponses": {
@@ -14218,6 +14218,95 @@
           }
         }
       }
+    },
+    "GET /api/v1/crm-follow-up/rules/eligible-staff": {
+      "responses": {
+        "200": {
+          "contentType": "application/json",
+          "source": "generated",
+          "value": {
+            "success": true,
+            "data": {
+              "items": [
+                {
+                  "tenantUserId": "00000000-0000-4000-8000-000000000000",
+                  "displayName": "example"
+                }
+              ],
+              "nextCursor": "example"
+            },
+            "meta": {}
+          }
+        },
+        "400": {
+          "$ref": "#/sharedResponses/BadRequest"
+        },
+        "401": {
+          "$ref": "#/sharedResponses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/sharedResponses/Forbidden"
+        },
+        "503": {
+          "contentType": "application/json",
+          "source": "generated",
+          "value": {
+            "success": false,
+            "error": {
+              "code": "example",
+              "message": "example"
+            },
+            "meta": {
+              "correlationId": "example",
+              "requestId": "example"
+            }
+          }
+        }
+      },
+      "operationId": "listCrmFollowUpEligibleStaff"
+    },
+    "GET /api/v1/crm-follow-up/rules/pipeline-options": {
+      "responses": {
+        "200": {
+          "contentType": "application/json",
+          "source": "generated",
+          "value": {
+            "success": true,
+            "data": {
+              "items": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000000",
+                  "code": "example",
+                  "name": "example"
+                }
+              ]
+            },
+            "meta": {}
+          }
+        },
+        "401": {
+          "$ref": "#/sharedResponses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/sharedResponses/Forbidden"
+        },
+        "503": {
+          "contentType": "application/json",
+          "source": "generated",
+          "value": {
+            "success": false,
+            "error": {
+              "code": "example",
+              "message": "example"
+            },
+            "meta": {
+              "correlationId": "example",
+              "requestId": "example"
+            }
+          }
+        }
+      },
+      "operationId": "listCrmFollowUpPipelineOptions"
     },
     "POST /api/v1/crm-follow-up/rules/simulate": {
       "responses": {
