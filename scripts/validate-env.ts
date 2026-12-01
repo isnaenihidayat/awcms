@@ -64,6 +64,8 @@ type Rule = {
   type: "string" | "int" | "bool" | "url-postgres" | "url-http" | "enum";
   values?: readonly string[];
   min?: number;
+  /** Batas atas inklusif (mis. batas idle sesi #1642). */
+  max?: number;
   /** Rahasia yang tak boleh bernilai placeholder di produksi. */
   secret?: boolean;
 };
@@ -113,6 +115,23 @@ const RULES: readonly Rule[] = [
   { name: "SETUP_DATABASE_URL", required: false, type: "url-postgres" },
 
   { name: "AUTH_SESSION_TTL_MIN", required: false, type: "int", min: 1 },
+  // #1642 — batas inaktivitas sesi per assurance level. Batasnya SAMA dengan
+  // `SESSION_IDLE_BOUNDS_MIN` di `session-idle-policy.ts` (dipin tes): plafon
+  // aal2 = 60 menit (NIST SP 800-63B-4), lantai 5 menit.
+  {
+    name: "AUTH_SESSION_IDLE_TIMEOUT_AAL1_MIN",
+    required: false,
+    type: "int",
+    min: 5,
+    max: 1440
+  },
+  {
+    name: "AUTH_SESSION_IDLE_TIMEOUT_AAL2_MIN",
+    required: false,
+    type: "int",
+    min: 5,
+    max: 60
+  },
   { name: "AUTH_COOKIE_SECURE", required: false, type: "bool" },
   { name: "AUTH_LOGIN_MAX_ATTEMPTS", required: false, type: "int", min: 1 },
   { name: "AUTH_LOGIN_RATE_LIMIT_MAX", required: false, type: "int", min: 1 },
@@ -1298,6 +1317,8 @@ export function validateEnv(env: EnvBag): string[] {
           problems.push(`${rule.name} harus bilangan bulat, dapat "${value}".`);
         } else if (rule.min !== undefined && Number(value) < rule.min) {
           problems.push(`${rule.name} harus >= ${rule.min}, dapat ${value}.`);
+        } else if (rule.max !== undefined && Number(value) > rule.max) {
+          problems.push(`${rule.name} harus <= ${rule.max}, dapat ${value}.`);
         }
         break;
       }

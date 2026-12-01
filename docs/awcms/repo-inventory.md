@@ -8,11 +8,11 @@
 | Aspect                              | Value |
 | ----------------------------------- | ----- |
 | Registered modules                  | 40    |
-| Migrations                          | 303   |
+| Migrations                          | 304   |
 | `awcms_*` tables                    | 281   |
 | Tables with `FORCE` RLS             | 262   |
 | RLS-free tables (global, by design) | 19    |
-| Test files                          | 963   |
+| Test files                          | 965   |
 | Route files                         | 708   |
 | ADR                                 | 350   |
 
@@ -368,6 +368,7 @@
 | 301 | `sql/460_awcms_email_senders_verify_role.sql`                          |
 | 302 | `sql/461_awcms_email_sender_dns_evidence.sql`                          |
 | 303 | `sql/468_awcms_email_test_send.sql`                                    |
+| 304 | `sql/484_awcms_session_last_seen_at.sql`                               |
 
 ### Tables & Row-Level Security
 
@@ -659,9 +660,9 @@
 
 | Directory     | Test files |
 | ------------- | ---------- |
-| `(root)`      | 709        |
+| `(root)`      | 710        |
 | `e2e`         | 34         |
-| `integration` | 218        |
+| `integration` | 219        |
 | `unit`        | 2          |
 
 ### Routes

@@ -1,6 +1,6 @@
 🇮🇩 Bahasa Indonesia · 🇬🇧 [English (source)](18_configuration_env_reference.md)
 
-<!-- i18n-source-hash: sha256:71c9cb6714b695fdf9cbc1cde5c9ff6c78c4fc89851eeda1307b72b3eb9df286 -->
+<!-- i18n-source-hash: sha256:beee378e9df549c53a683da079ea416a498cf7446ac58f490543d4137cb3b467 -->
 
 # Bagian 18 — Configuration dan Environment Reference
 
@@ -224,6 +224,8 @@ horizontal.
 | Var                                         | Wajib          | Default                                  | Sensitif | Fungsi                                                                                                                                                                                                                                                                                                                                                                                     |
 | ------------------------------------------- | -------------- | ---------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `AUTH_SESSION_TTL_MIN`                      | –              | `120`                                    | –        | Umur sesi (token opaque, disimpan sebagai `token_hash` — bukan JWT)                                                                                                                                                                                                                                                                                                                        |
+| `AUTH_SESSION_IDLE_TIMEOUT_AAL2_MIN`        | –              | `60`                                     | –        | Batas inaktivitas sesi `aal2`, dalam menit (#1642). Rentang yang diizinkan 5–60 (plafonnya angka AAL2 NIST SP 800-63B-4); nilai di luar rentang menggagalkan `config:validate` dan jatuh ke default saat runtime. Ditegakkan dari database di setiap permintaan; stempel aktivitas (`awcms_sessions.last_seen_at`, sql/484) ditulis ulang paling sering sekali per menit.                  |
+| `AUTH_SESSION_IDLE_TIMEOUT_AAL1_MIN`        | –              | `720`                                    | –        | Batas inaktivitas sesi `aal1`, dalam menit (#1642). Rentang yang diizinkan 5–1440; validasi dan penegakannya sama dengan nilai `aal2`. Hanya berlaku bila `AUTH_SESSION_TTL_MIN` lebih panjang darinya.                                                                                                                                                                                    |
 | `AUTH_COOKIE_SECURE`                        | Ya (produksi)  | –                                        | –        | Runtime memasang atribut `Secure` cookie sesi **hanya** bila nilainya persis `"true"` — variabel yang **tidak diset berarti cookie TANPA `Secure`**, itulah alasan aturannya dibalik: `config:validate` di produksi menolak nilai apa pun selain `"true"`, termasuk keadaan tidak diset (gagal-tertutup, `scripts/validate-env.ts`; keadaan-absen digerbangi `tests/validate-env.test.ts`) |
 | `AUTH_LOGIN_MAX_ATTEMPTS`                   | –              | `5`                                      | –        | Lockout login — **per principal**, satu penghitung per manusia lintas seluruh tenant (ADR-0086)                                                                                                                                                                                                                                                                                            |
 | `AUTH_LOGIN_RATE_LIMIT_MAX`                 | –              | `20`                                     | –        | Rate limit login per sumber+tenant                                                                                                                                                                                                                                                                                                                                                         |
@@ -519,6 +521,8 @@ DATABASE_PGBOUNCER=false
 
 # Auth
 AUTH_SESSION_TTL_MIN=120
+AUTH_SESSION_IDLE_TIMEOUT_AAL2_MIN=60
+AUTH_SESSION_IDLE_TIMEOUT_AAL1_MIN=720
 AUTH_COOKIE_SECURE=true
 AUTH_LOGIN_MAX_ATTEMPTS=5
 AUTH_LOGIN_RATE_LIMIT_MAX=20
