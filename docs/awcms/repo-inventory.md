@@ -8,7 +8,7 @@
 | Aspect                              | Value |
 | ----------------------------------- | ----- |
 | Registered modules                  | 40    |
-| Migrations                          | 303   |
+| Migrations                          | 304   |
 | `awcms_*` tables                    | 281   |
 | Tables with `FORCE` RLS             | 262   |
 | RLS-free tables (global, by design) | 19    |
@@ -368,6 +368,7 @@
 | 301 | `sql/460_awcms_email_senders_verify_role.sql`                          |
 | 302 | `sql/461_awcms_email_sender_dns_evidence.sql`                          |
 | 303 | `sql/468_awcms_email_test_send.sql`                                    |
+| 304 | `sql/486_awcms_session_reauth_failure_budget.sql`                      |
 
 ### Tables & Row-Level Security
 
