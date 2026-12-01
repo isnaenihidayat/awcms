@@ -1,6 +1,6 @@
 🇮🇩 Bahasa Indonesia · 🇬🇧 [English (source)](README.md)
 
-<!-- i18n-source-hash: sha256:8b17fb757ccfabcb0bda9dd0de5eb7808bd3057bade12a61409a80aa648e5334 -->
+<!-- i18n-source-hash: sha256:6e91bd4b5367e0a3e415ea1b56bcf0eec85c04aaad411b2bfc44be5e2f8c11d5 -->
 
 # Identity & Access
 
@@ -73,6 +73,8 @@ Klien admin memakai helper `sendJson(method, url, body?)`
 ## Auth flow
 
 `POST /api/v1/auth/login` — header `X-AWCMS-Tenant-ID` wajib, rate limit per `clientIp:tenantId` (backstop di luar lockout per-identity), verifikasi password, set cookie httpOnly (`awcms_session`/`awcms_tenant_id`) + kembalikan token untuk klien API. `POST /api/v1/auth/logout` merevoke sesi. `GET /api/v1/auth/me` hanya menerima bearer token.
+
+`POST /api/v1/auth/sessions/revoke-all` (swalayan "keluarkan saya dari semua sesi lain") **diaudit** sejak #1643: `revokeOtherOwnSessions` menulis satu entri `identity_access` / `own_sessions.revoked_all` (`severity: info`, `resource_type: identity`, aktor = tenant user pemanggil sendiri) di transaksi yang sama dengan pencabutannya, juga saat tidak ada sesi lain yang hidup. Atributnya hanya id dan hitungan — `revokedCount`, `revokedSessionIds` (paling banyak 100) dan `revokedSessionIdsTruncated`; tidak pernah token, hash token, IP, atau User-Agent. Mencabut satu sesi sendiri (`DELETE /api/v1/auth/sessions/{id}`) tetap tidak diaudit.
 
 Pembagian layer login: `domain/login-policy.ts` murni fungsi keputusan (`evaluateLoginAttempt`); `application/login-policy.ts` memegang bagian yang bergantung environment/infra — ambang dari env (`resolveLoginPolicyConfig`), argon2id verify (`verifyPasswordOrDummy`), dan bentuk response tiap deny reason (`resolveLoginDenyResponse`) — sehingga route tetap tipis dan aturannya bisa diuji tanpa database.
 
