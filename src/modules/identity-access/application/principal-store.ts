@@ -302,6 +302,24 @@ export async function setPrincipalCredential(
 }
 
 /**
+ * Ends every session of the person in every tenant WITHOUT changing the
+ * credential (#1644, S6 of #1531): the epoch is what every session reader in
+ * every tenant compares against (sql/144), so advancing it alone is the
+ * principal-wide "sign me out everywhere". The caller re-stamps the one
+ * session that asked (`restampOwnSessionAfterCredentialChange`).
+ */
+export async function advancePrincipalCredentialEpoch(
+  tx: Bun.SQL,
+  principalId: string
+): Promise<void> {
+  await tx`
+    UPDATE awcms_principals
+    SET credential_epoch = credential_epoch + 1, updated_at = now()
+    WHERE id = ${principalId}
+  `;
+}
+
+/**
  * Issues the ONE live tenant-selection token this human may hold (ADR-0088).
  *
  * Overwrites unconditionally, which is the behaviour and not a shortcut: a

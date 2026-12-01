@@ -1,6 +1,6 @@
 🇮🇩 Bahasa Indonesia · 🇬🇧 [English (source)](README.md)
 
-<!-- i18n-source-hash: sha256:8b17fb757ccfabcb0bda9dd0de5eb7808bd3057bade12a61409a80aa648e5334 -->
+<!-- i18n-source-hash: sha256:2895ea23bb70f0e041addfae1802a97e1023980d320bb289eeca4cc1188adf19 -->
 
 # Identity & Access
 
@@ -83,6 +83,14 @@ Pembagian layer login: `domain/login-policy.ts` murni fungsi keputusan (`evaluat
 - **Anti-enumerasi** — identifier tak dikenal tetap membayar satu argon2id verify melawan dummy hash konstan (menghapus oracle timing ~75 ms vs ~0 ms), dan deny reason `locked` menjawab persis sama dengan `invalid_credentials`. `tenant_inactive` sengaja tetap dibedakan (tenant disebut caller di header, jadi tidak membocorkan identity mana yang ada).
 - **Ambang env** — dibaca lewat `parsePositiveIntEnv`: nilai non-numerik/nol/negatif jatuh ke default disertai `log("warning", ...)`, bukan `NaN` yang membuat `failedLoginCount >= NaN` selalu false dan mematikan lockout secara diam-diam.
 - **Env baru** — `TRUSTED_PROXY_ENABLED` (default `false`): `X-Forwarded-For` hanya dipercaya sebagai kunci rate limit bila di-set `true`; selain itu `clientAddress` yang dipakai, supaya penyerang pada topologi terekspos-langsung tak bisa memalsukan header per request untuk selalu dapat bucket baru. `TRUSTED_PROXY_HOP_COUNT` (default `1`) menentukan entri mana yang dibaca: dihitung **dari kanan** sejauh angka itu, karena entri di kiri hop tepercaya Anda ditulis oleh sesuatu yang tidak Anda kendalikan (#438) — sebelumnya entri paling kiri yang dibaca, dan di belakang proxy yang MENAMBAH (bukan menimpa) header itu penyerang bisa memilih bucket-nya sendiri kembali. `AUTH_IP_HASH_SECRET` (opsional) meng-key HMAC `ipHash`; bila kosong/placeholder, kunci acak per proses dipakai (tetap non-reversible, tapi `ipHash` tak bisa dibandingkan lintas restart/instance) dan satu warning ditulis.
+
+### Akhiri semua sesi saya di setiap tenant (#1644, S6 dari #1531)
+
+`POST /api/v1/auth/sessions/end-everywhere` mengakhiri setiap sesi hidup orang yang memanggil di **setiap tenant** tempat ia menjadi anggota, kecuali sesi pemanggil, tanpa mengubah kredensial. Swalayan (tanpa body, tanpa parameter yang bisa menyebut orang lain); `Idempotency-Key` wajib (pengulangan memutar ulang jawaban pertama); bila orangnya punya faktor kedua terdaftar, step-up segar diwajibkan (`403 STEP_UP_REQUIRED`, ADR-0058 — aturan yang sama dengan ganti kata sandi). Jawabannya satu angka, `revokedCount`, lintas semua tenant: tidak ada id, nama, atau jumlah keanggotaan tenant yang sampai ke pemanggil, dan token tak dikenal maupun token tenant lain mendapat `401` yang sama.
+
+- `application/end-sessions-everywhere.ts`: menaikkan `awcms_principals.credential_epoch` (setiap sesi lain di setiap tenant ditolak sejak permintaan berikutnya), menstempel ulang sesi pemanggil, lalu memanggil `awcms_end_own_sessions_everywhere` (`sql/485`).
+- `sql/485`: SECURITY DEFINER, **terikat pada pemanggil** (principal diturunkan dari sesi hidup di tenant transaksi yang hash tokennya diberikan). Untuk setiap identity orang itu ia memindah `app.current_tenant_id` ke tenant tersebut (policy isolasi tenant yang sudah ada mengatur setiap tulis), menstempel `revoked_at` pada sesi hidup kecuali sesi pemanggil, dan menulis satu baris audit `identity_access` / `own_sessions.ended_everywhere` di sana (`revokedCount`, `initiatedHere`; tidak pernah dari mana asalnya), lalu memulihkan tenant pemanggil. Pemilik `awcms_session_containment`: NOLOGIN, tanpa anggota, hanya grant kolom, satu policy baca lintas-tenant yang ditinjau pada `awcms_identities (id, tenant_id, principal_id)`; EXECUTE hanya untuk `awcms_app`. Dipin oleh `security:readiness` (hash body, eksekutor, setelan, grant kolom, policy yang ditinjau, pemilik definer).
+- **Keputusan terbuka:** sesi pemanggil dipertahankan (seperti `revoke-all`; `POST /auth/logout` mengakhirinya); orang tanpa faktor kedua tidak dimintai step-up (ADR-0058). Belum ada tombol di layar admin.
 
 ## RBAC/ABAC
 
