@@ -1,13 +1,13 @@
 {
   "packVersion": 2,
   "contractVersion": "0.1.0",
-  "contractSha256": "902d70b8114a429ac826ff45d443950d448867e57c80c367ac31f0b9a704ed48",
-  "contentSha256": "c6bed163ad9bf6163b2b6fc455d4014c79b14db3a50f19e19c0d220a2ff184c9",
+  "contractSha256": "ab29f7a1fa92db2745dab9dfad4760f74d2ac38e635c00277bf2664a32eaac25",
+  "contentSha256": "efca45357164c8f19d5d1a00cd072646fad2adc3fde25bcd960e78b5743f3d2a",
   "summary": {
     "operations": 746,
-    "fixtures": 1796,
+    "fixtures": 1797,
     "declared": 21,
-    "generated": 1775,
+    "generated": 1776,
     "skipped": 4
   },
   "sharedResponses": {
@@ -3202,7 +3202,14 @@
           }
         }
       },
-      "operationId": "endOwnSessionsEverywhere"
+      "operationId": "endOwnSessionsEverywhere",
+      "request": {
+        "contentType": "application/json",
+        "source": "generated",
+        "value": {
+          "currentPassword": "example"
+        }
+      }
     },
     "POST /api/v1/auth/sessions/revoke-all": {
       "responses": {

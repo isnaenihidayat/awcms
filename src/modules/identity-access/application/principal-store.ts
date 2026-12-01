@@ -307,6 +307,10 @@ export async function setPrincipalCredential(
  * every tenant compares against (sql/144), so advancing it alone is the
  * principal-wide "sign me out everywhere". The caller re-stamps the one
  * session that asked (`restampOwnSessionAfterCredentialChange`).
+ *
+ * It also clears a pending tenant-selection token (ADR-0088): a tenantless
+ * login that already passed the password could otherwise redeem it AFTER this
+ * call and mint a fresh session the containment never saw.
  */
 export async function advancePrincipalCredentialEpoch(
   tx: Bun.SQL,
@@ -314,7 +318,10 @@ export async function advancePrincipalCredentialEpoch(
 ): Promise<void> {
   await tx`
     UPDATE awcms_principals
-    SET credential_epoch = credential_epoch + 1, updated_at = now()
+    SET credential_epoch = credential_epoch + 1,
+        selection_token_hash = NULL,
+        selection_token_expires_at = NULL,
+        updated_at = now()
     WHERE id = ${principalId}
   `;
 }
