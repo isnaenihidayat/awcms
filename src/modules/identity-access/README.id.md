@@ -1,6 +1,6 @@
 🇮🇩 Bahasa Indonesia · 🇬🇧 [English (source)](README.md)
 
-<!-- i18n-source-hash: sha256:74d7ed20130321f50653449bff7d68f482665ce95ab7f912b402ac3972e23700 -->
+<!-- i18n-source-hash: sha256:ec0ffd2bdc7693d268dd52b8a84a9454dad2339d05ad469443ce15b990925cc4 -->
 
 # Identity & Access
 
@@ -90,7 +90,9 @@ Sebuah sesi berakhir setelah periode tanpa aktivitas, selain pada `expires_at` a
 
 - **Ditegakkan dari database di setiap permintaan.** Pemeriksaannya ada di fragmen bersama `sessionCredentialCurrent` yang sudah disematkan setiap pembaca sesi hidup (digerbangi `identity:session-readers:check`), sehingga autentikasi, SSR, daftar sesi sendiri, daftar sesi admin, introspeksi, step-up, pindah tenant, handoff, dan penebusan terdelegasi menolak sesi menganggur dengan cara yang sama. Assurance level selain `aal1` mendapat batas `aal2` yang lebih ketat. Tidak ada cache.
 - **Stempel aktivitas bergeser.** `awcms_sessions.last_seen_at` (`sql/484`, `NOT NULL DEFAULT now()`, sehingga baris yang hidup saat deploy memulai jam menganggurnya pada instan migrasi) ditulis ulang oleh `resolveActiveSession` paling sering sekali per menit, dengan jam database di kedua sisi, lewat `FOR UPDATE SKIP LOCKED` sehingga sebuah permintaan tidak pernah mengantre di belakang permintaan lain dari sesi yang sama.
-- **Batasan.** Setiap permintaan terautentikasi dihitung sebagai aktivitas, termasuk polling latar yang dilakukan sebuah halaman sendiri. Klien yang memegang sesi tanpa memakainya (misalnya BFF di antara kunjungan) mendapat `401` setelah batasnya dan harus masuk lagi.
+- **Permintaan latar tidak dihitung.** Tick SSE (`tenant-route.ts`, `progress-sse-route.ts`) dan permintaan ber-header `x-awcms-background: 1` (dikirim klien polling admin; ditandai di `src/middleware.ts` lewat `withoutSessionActivity`, `application/session-activity.ts`) tetap diperiksa liveness-nya tetapi tidak menggeser `last_seen_at`; `resolveActiveSession` juga menerima `{ countsAsActivity: false }`.
+- **Penolakan idle distempel.** Bila lookup tidak menemukan apa pun, baris belum-dicabut dengan token itu yang menganggur menurut batas saat ini mendapat `revoked_at` (satu pernyataan `SKIP LOCKED` di transaksi permintaan), sehingga melonggarkan env kemudian tidak menghidupkannya kembali.
+- **Batasan.** Sesi yang tidak pernah dipakai lagi setelah menganggur tidak distempel, dan batas yang dilonggarkan akan menghidupkannya. Klien yang memegang sesi tanpa memakainya (misalnya BFF di antara kunjungan) mendapat `401` setelah batasnya dan harus masuk lagi.
 
 ## RBAC/ABAC
 
